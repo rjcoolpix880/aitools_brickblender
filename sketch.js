@@ -48,8 +48,8 @@ let BRICK_PERCENTAGE_9 = 0;
 const SCALE = 10; // Adjust this to make the pattern larger/smaller on screen
 
 // Tiling visualization settings
-const TILES_HORIZONTAL = 15; // Number of pattern tiles to show horizontally
-const TILES_VERTICAL = 15; // Number of pattern tiles to show vertically
+let TILES_HORIZONTAL = 15; // Number of pattern tiles to show horizontally
+let TILES_VERTICAL = 15; // Number of pattern tiles to show vertically
 const TILE_SCALE = 3; // Base scale factor for tiled view (smaller = more tiles fit on screen)
 const SHOW_SINGLE_PATTERN = true; // Show the large single repeating pattern
 const SHOW_TILED_PATTERN = true; // Show the tiled pattern view
@@ -103,13 +103,17 @@ function setup() {
     
     // Initialize zoom display
     updateZoomDisplay();
+    
+    // Initialize tiled pattern dimensions display
+    updateTiledPatternDimensions();
 }
 
 function calculateCanvasSize() {
-    // Get available space (full viewport minus header)
-    const availHeight = window.innerHeight - 100; // Header is 100px
+    // Get available space (full viewport)
+    const availHeight = window.innerHeight;
+    const SINGLE_PATTERN_PADDING = 50; 
     
-    // Single pattern: fixed 500px width, scale height to fit
+    // Single pattern: fixed 500px width container, but pattern area is 500 - 40 (20px padding each side)
     let singlePatternWidth = 0;
     let singlePatternHeight = 0;
     
@@ -119,16 +123,22 @@ function calculateCanvasSize() {
         const baseWidth = (patternWidth + maxExtension) * SCALE;
         const baseHeight = patternHeight * SCALE;
         
-        // Scale to fit 500px width
-        const scaleX = 500 / baseWidth;
-        singlePatternWidth = 500;
+        // Available width for pattern is 500px container minus 40px padding (20px each side)
+        const availablePatternWidth = 500 - (SINGLE_PATTERN_PADDING * 2);
+        
+        // Scale to fit available width
+        const scaleX = availablePatternWidth / baseWidth;
+        singlePatternWidth = availablePatternWidth;
         singlePatternHeight = baseHeight * scaleX;
         
+        // Available height is viewport height minus 40px padding (20px top and bottom)
+        const availablePatternHeight = availHeight - (SINGLE_PATTERN_PADDING * 2);
+        
         // If height exceeds available space, scale down
-        if (singlePatternHeight > availHeight) {
-            const scaleY = availHeight / singlePatternHeight;
+        if (singlePatternHeight > availablePatternHeight) {
+            const scaleY = availablePatternHeight / singlePatternHeight;
             singlePatternWidth = singlePatternWidth * scaleY;
-            singlePatternHeight = availHeight;
+            singlePatternHeight = availablePatternHeight;
         }
     }
     
@@ -140,7 +150,8 @@ function calculateCanvasSize() {
         const baseTiledWidth = (patternWidth + GROUT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - GROUT_THICKNESS * TILE_SCALE;
         const baseTiledHeight = (patternHeight + GROUT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - GROUT_THICKNESS * TILE_SCALE;
         
-        // Available width for tiled pattern (total width - left column - single pattern)
+        // Available width for tiled pattern (total width - left column - single pattern container)
+        // Make sure it fills the entire remaining space
         const availWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
         
         // Scale to fit available width
@@ -157,9 +168,12 @@ function calculateCanvasSize() {
     }
     
     // Canvas spans both patterns side by side
-    const canvasWidth = (SHOW_SINGLE_PATTERN ? singlePatternWidth : 0) + 
-                        (SHOW_SINGLE_PATTERN && SHOW_TILED_PATTERN ? 0 : 0) + 
-                        (SHOW_TILED_PATTERN ? tiledPatternWidth : 0);
+    // For tiled pattern, use full available width to ensure it fills the container
+    // For single pattern, use full container width (500px) to include padding area
+    const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
+    const singlePatternContainerWidth = SHOW_SINGLE_PATTERN ? 500 : 0; // Full container width including padding
+    const canvasWidth = singlePatternContainerWidth + 
+                        (SHOW_TILED_PATTERN ? fullTiledWidth : 0);
     const canvasHeight = Math.max(
         SHOW_SINGLE_PATTERN ? singlePatternHeight : 0,
         SHOW_TILED_PATTERN ? tiledPatternHeight : 0
@@ -184,7 +198,7 @@ function setupCanvas() {
     if (canvasElement) {
         canvasElement.style.position = 'absolute';
         canvasElement.style.left = '300px'; // After left column
-        canvasElement.style.top = '100px'; // Below header
+        canvasElement.style.top = '0px'; // No header
     }
 }
 
@@ -197,7 +211,7 @@ function windowResized() {
     if (canvasElement) {
         canvasElement.style.position = 'absolute';
         canvasElement.style.left = '300px';
-        canvasElement.style.top = '100px';
+        canvasElement.style.top = '0px';
     }
     drawBothPatterns();
 }
@@ -482,6 +496,39 @@ function drawPatternDimensions(offsetX, offsetY, scale, size) {
     text(widthText, widthTextX, widthTextY);
     
     // Draw height text to the right of the pattern (centered vertically)
+    // Make sure it's within the container bounds (accounting for padding)
+    textAlign(LEFT, CENTER);
+    const heightTextX = offsetX + patternWidthPixels + 15;
+    const heightTextY = offsetY + patternHeightPixels / 2;
+    text(heightText, heightTextX, heightTextY);
+}
+
+// Draw tiled pattern dimensions below and to the right of the tiled pattern area
+function drawTiledPatternDimensions(offsetX, offsetY, scale, patternWidthPixels, patternHeightPixels) {
+    // Calculate total dimensions of the tiled pattern in inches
+    // Total width = number of tiles horizontally * pattern width (including grout between tiles)
+    const singlePatternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS);
+    const singlePatternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS);
+    
+    // Total dimensions = tiles * pattern size - grout thickness (last tile doesn't need grout after it)
+    const totalWidth = TILES_HORIZONTAL * singlePatternWidth - GROUT_THICKNESS;
+    const totalHeight = TILES_VERTICAL * singlePatternHeight - GROUT_THICKNESS;
+    
+    // Convert to feet and fractional inches
+    const widthText = inchesToFeetAndFractionalInches(totalWidth);
+    const heightText = inchesToFeetAndFractionalInches(totalHeight);
+    
+    // Set text properties for better visibility
+    textSize(16);
+    fill(50, 50, 50); // Dark gray text for better contrast
+    
+    // Draw width text below the tiled pattern (centered horizontally)
+    textAlign(CENTER, TOP);
+    const widthTextX = offsetX + patternWidthPixels / 2;
+    const widthTextY = offsetY + patternHeightPixels + 15;
+    text(widthText, widthTextX, widthTextY);
+    
+    // Draw height text to the right of the tiled pattern (centered vertically)
     textAlign(LEFT, CENTER);
     const heightTextX = offsetX + patternWidthPixels + 15;
     const heightTextY = offsetY + patternHeightPixels / 2;
@@ -493,6 +540,7 @@ function drawBothPatterns() {
     background(255, 255, 255);
     
     const size = calculateCanvasSize();
+    const SINGLE_PATTERN_PADDING = 20; // 20px padding on all sides
     let currentX = 0;
     let currentY = 0;
     
@@ -506,31 +554,41 @@ function drawBothPatterns() {
     }
     
     // Draw grout-colored background for entire canvas (single pattern area)
+    // Include padding area - the container is 500px wide, so we need to draw background for full width
     fill(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
     noStroke();
     if (SHOW_SINGLE_PATTERN) {
-        rect(0, 0, size.singleWidth, size.height);
+        // Draw background for the full container width (500px) including padding
+        // The canvas starts at the left edge of the pattern area, but we need to account for padding
+        const SINGLE_PATTERN_PADDING = 20;
+        const containerWidth = 500; // Full container width
+        rect(0, 0, containerWidth, size.height);
     }
     
     // Draw tiled pattern first (behind single pattern) if enabled
     if (SHOW_TILED_PATTERN) {
         // Store the position where tiled pattern starts (for mouse interaction)
-        tiledPatternStartX = SHOW_SINGLE_PATTERN ? size.singleWidth : 0;
+        // Use full container width (500px) for single pattern area
+        const singlePatternContainerWidth = SHOW_SINGLE_PATTERN ? 500 : 0;
+        tiledPatternStartX = singlePatternContainerWidth;
+        
+        // Calculate the full width available for tiled pattern (to fill entire container)
+        const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
         
         // Center vertically
         currentY = (size.height - size.tiledHeight) / 2;
         tiledPatternStartY = currentY;
         
-        // Draw grout-colored background for tiled pattern area
+        // Draw grout-colored background for entire tiled pattern area (fill full width)
         fill(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
         noStroke();
-        rect(tiledPatternStartX, 0, size.tiledWidth, size.height);
+        rect(tiledPatternStartX, 0, fullTiledWidth, size.height);
         
         // Use clipping to restrict tiled pattern to its area only
         push();
-        // Set clipping region for tiled pattern area
+        // Set clipping region for tiled pattern area (full width)
         drawingContext.beginPath();
-        drawingContext.rect(tiledPatternStartX, 0, size.tiledWidth, size.height);
+        drawingContext.rect(tiledPatternStartX, 0, fullTiledWidth, size.height);
         drawingContext.clip();
         
         // Draw tiled pattern with transformations for zoom and pan
@@ -540,20 +598,56 @@ function drawBothPatterns() {
     }
     
     // Draw single large pattern on top (with jagged edges - no wrapping)
-    // Draw another grout background mask to ensure tiled pattern is fully covered
     if (SHOW_SINGLE_PATTERN) {
-        // Redraw grout background to mask any tiled pattern bleed-through
-        fill(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
-        noStroke();
-        rect(0, 0, size.singleWidth, size.height);
+        const SINGLE_PATTERN_PADDING = 20;
+        const containerWidth = 500; // Full container width
         
-        // Center vertically
-        currentY = (size.height - size.singleHeight) / 2;
+        // Calculate pattern dimensions in pixels for centering
+        const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
+        const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+        const patternWidthPixels = (patternWidth + maxExtension) * singlePatternScale;
+        const patternHeightPixels = patternHeight * singlePatternScale;
+        
+        // Calculate available space (container minus padding)
+        const availableWidth = containerWidth - (SINGLE_PATTERN_PADDING * 2);
+        const availableHeight = size.height - (SINGLE_PATTERN_PADDING * 2);
+        
+        // Center the pattern vertically and horizontally within the padded area
+        currentX = SINGLE_PATTERN_PADDING + (availableWidth - patternWidthPixels) / 2;
+        currentY = SINGLE_PATTERN_PADDING + (availableHeight - patternHeightPixels) / 2;
         
         drawPatternAtPosition(currentX, currentY, singlePatternScale, false); // false = no wrapping for jagged edges
         
         // Draw dimension text below and to the right of the pattern
         drawPatternDimensions(currentX, currentY, singlePatternScale, size);
+    }
+    
+    // Draw a mask rectangle above the repeating pattern to prevent it from showing behind single pattern when zoomed
+    // This must be drawn AFTER the tiled pattern but ensures it stays on top
+    if (SHOW_SINGLE_PATTERN && SHOW_TILED_PATTERN) {
+        const SINGLE_PATTERN_PADDING = 20;
+        const containerWidth = 500; // Full container width
+        
+        // Draw a grout-colored rectangle that covers the single pattern area including padding
+        // This ensures the tiled pattern doesn't bleed through when zoomed
+        fill(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+        noStroke();
+        rect(0, 0, containerWidth, size.height);
+        
+        // Redraw the single pattern on top of the mask
+        const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
+        const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+        const patternWidthPixels = (patternWidth + maxExtension) * singlePatternScale;
+        const patternHeightPixels = patternHeight * singlePatternScale;
+        
+        const availableWidth = containerWidth - (SINGLE_PATTERN_PADDING * 2);
+        const availableHeight = size.height - (SINGLE_PATTERN_PADDING * 2);
+        
+        const maskX = SINGLE_PATTERN_PADDING + (availableWidth - patternWidthPixels) / 2;
+        const maskY = SINGLE_PATTERN_PADDING + (availableHeight - patternHeightPixels) / 2;
+        
+        drawPatternAtPosition(maskX, maskY, singlePatternScale, false);
+        drawPatternDimensions(maskX, maskY, singlePatternScale, size);
     }
 }
 
@@ -615,6 +709,7 @@ function drawTiledPatternWithTransform(offsetX, offsetY) {
     drawTiledPatternAtPosition(0, 0, tiledPatternScale);
     
     pop(); // Restore transformation state
+    
 }
 
 function drawTiledPatternAtPosition(offsetX, offsetY, scale) {
@@ -760,26 +855,22 @@ function isMouseOverTiledPattern() {
     if (!SHOW_TILED_PATTERN) return false;
     
     const size = calculateCanvasSize();
+    const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
     
     // Check if mouse is within the tiled pattern area on canvas
-    // Account for left column (300px) and single pattern (500px if shown)
-    const canvasLeftOffset = 300; // Left column width
-    const singlePatternWidth = SHOW_SINGLE_PATTERN ? 500 : 0;
-    
     // Mouse position relative to canvas
     const mouseXRelative = mouseX - tiledPatternStartX;
     const mouseYRelative = mouseY - tiledPatternStartY;
     
     // Check if within tiled pattern bounds (with generous bounds for zoom/pan)
-    return mouseXRelative >= -size.tiledWidth && mouseXRelative <= size.tiledWidth * 2 &&
+    return mouseXRelative >= -fullTiledWidth && mouseXRelative <= fullTiledWidth * 2 &&
            mouseYRelative >= -size.tiledHeight && mouseYRelative <= size.tiledHeight * 2;
 }
 
 // Check if mouse is over the left column (inputs section)
 function isMouseOverLeftColumn() {
-    // Left column is 0-300px from left edge, and starts at 100px from top (header)
+    // Left column is 0-300px from left edge, starts at top
     const leftColumnWidth = 300;
-    const headerHeight = 100;
     
     // Get mouse position relative to window
     // In p5.js, mouseX and mouseY are relative to the canvas, but we need window coordinates
@@ -792,8 +883,7 @@ function isMouseOverLeftColumn() {
     const windowY = mouseY + canvasRect.top;
     
     // Check if mouse is over left column area
-    return windowX >= 0 && windowX <= leftColumnWidth && 
-           windowY >= headerHeight;
+    return windowX >= 0 && windowX <= leftColumnWidth;
 }
 
 // Functions to control zoom (called from HTML buttons)
@@ -849,6 +939,32 @@ function updateZoomDisplay() {
     const zoomDisplay = document.getElementById('zoom-display');
     if (zoomDisplay) {
         zoomDisplay.textContent = `Zoom: ${Math.round(tiledPatternZoom * 100)}%`;
+    }
+}
+
+// Update the total width and height displays for the tiled pattern
+function updateTiledPatternDimensions() {
+    // Calculate total dimensions of the tiled pattern in inches
+    const singlePatternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS);
+    const singlePatternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS);
+    
+    // Total dimensions = tiles * pattern size - grout thickness (last tile doesn't need grout after it)
+    const totalWidth = TILES_HORIZONTAL * singlePatternWidth - GROUT_THICKNESS;
+    const totalHeight = TILES_VERTICAL * singlePatternHeight - GROUT_THICKNESS;
+    
+    // Convert to feet and fractional inches
+    const widthText = inchesToFeetAndFractionalInches(totalWidth);
+    const heightText = inchesToFeetAndFractionalInches(totalHeight);
+    
+    // Update the display elements
+    const widthDisplay = document.getElementById('total-width-display');
+    const heightDisplay = document.getElementById('total-height-display');
+    
+    if (widthDisplay) {
+        widthDisplay.textContent = widthText;
+    }
+    if (heightDisplay) {
+        heightDisplay.textContent = heightText;
     }
 }
 
@@ -913,6 +1029,9 @@ function updateBrickWidth(value) {
     // Recalculate canvas size for new pattern dimensions
     setupCanvas();
     drawBothPatterns();
+    
+    // Update tiled pattern dimensions display
+    updateTiledPatternDimensions();
 }
 
 // Function to update brick height
@@ -940,6 +1059,9 @@ function updateBrickHeight(value) {
     // Recalculate canvas size for new pattern dimensions
     setupCanvas();
     drawBothPatterns();
+    
+    // Update tiled pattern dimensions display
+    updateTiledPatternDimensions();
 }
 
 // Function to update grout thickness
@@ -994,6 +1116,9 @@ function updateBricksAcross(value) {
     // Recalculate canvas size for new pattern dimensions
     setupCanvas();
     drawBothPatterns();
+    
+    // Update tiled pattern dimensions display
+    updateTiledPatternDimensions();
 }
 
 // Function to update number of courses (must be even)
@@ -1031,6 +1156,9 @@ function updateCourses(value) {
     // Recalculate canvas size for new pattern dimensions
     setupCanvas();
     drawBothPatterns();
+    
+    // Update tiled pattern dimensions display
+    updateTiledPatternDimensions();
 }
 
 // Function to update offset percentage
@@ -1045,6 +1173,50 @@ function updateOffsetPercentage(value) {
     randomSeed(RANDOM_SEED);
     generateBrickPattern();
     updateColorPercentages();
+    drawBothPatterns();
+}
+
+// Function to update number of tiles horizontally
+function updateTilesHorizontal(value) {
+    const newValue = parseInt(value);
+    if (isNaN(newValue) || newValue < 1 || newValue > 100) {
+        // Invalid input, restore current value
+        const input = document.getElementById('tiles-horizontal-input');
+        if (input) {
+            input.value = TILES_HORIZONTAL;
+        }
+        return;
+    }
+    
+    TILES_HORIZONTAL = newValue;
+    
+    // Update total width display
+    updateTiledPatternDimensions();
+    
+    // Recalculate canvas size and redraw
+    setupCanvas();
+    drawBothPatterns();
+}
+
+// Function to update number of tiles vertically
+function updateTilesVertical(value) {
+    const newValue = parseInt(value);
+    if (isNaN(newValue) || newValue < 1 || newValue > 100) {
+        // Invalid input, restore current value
+        const input = document.getElementById('tiles-vertical-input');
+        if (input) {
+            input.value = TILES_VERTICAL;
+        }
+        return;
+    }
+    
+    TILES_VERTICAL = newValue;
+    
+    // Update total height display
+    updateTiledPatternDimensions();
+    
+    // Recalculate canvas size and redraw
+    setupCanvas();
     drawBothPatterns();
 }
 
@@ -1476,19 +1648,28 @@ function getBrickUnderMouse() {
     
     // First check single pattern area
     if (SHOW_SINGLE_PATTERN) {
+        const SINGLE_PATTERN_PADDING = 20;
+        const containerWidth = 500; // Full container width
         // Check if mouse is within single pattern area
-        if (mouseX >= 0 && mouseX <= size.singleWidth && mouseY >= 0 && mouseY <= size.height) {
+        if (mouseX >= 0 && mouseX <= containerWidth && mouseY >= 0 && mouseY <= size.height) {
             // Calculate scale factor for single pattern
             const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
             const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
             const baseWidth = (patternWidth + maxExtension) * SCALE;
             const singlePatternScale = SCALE * (size.singleWidth / baseWidth);
             
-            // Get the vertical offset (centering)
-            const offsetY = (size.height - size.singleHeight) / 2;
+            // Calculate pattern dimensions and centering (same as in drawBothPatterns)
+            const patternWidthPixels = (patternWidth + maxExtension) * singlePatternScale;
+            const patternHeightPixels = patternHeight * singlePatternScale;
+            const availableWidth = containerWidth - (SINGLE_PATTERN_PADDING * 2);
+            const availableHeight = size.height - (SINGLE_PATTERN_PADDING * 2);
+            
+            // Pattern is centered within the padded area
+            const offsetX = SINGLE_PATTERN_PADDING + (availableWidth - patternWidthPixels) / 2;
+            const offsetY = SINGLE_PATTERN_PADDING + (availableHeight - patternHeightPixels) / 2;
             
             // Convert mouse coordinates to pattern coordinates (inches)
-            const patternX = (mouseX - 0) / singlePatternScale;
+            const patternX = (mouseX - offsetX) / singlePatternScale;
             const patternY = (mouseY - offsetY) / singlePatternScale;
             
             // Find which brick the mouse is over
@@ -1511,8 +1692,10 @@ function getBrickUnderMouse() {
     // and then use the same coordinate system as the single pattern
     if (SHOW_TILED_PATTERN) {
         // Check if mouse is within tiled pattern area
-        const tiledStartX = SHOW_SINGLE_PATTERN ? size.singleWidth : 0;
-        if (mouseX >= tiledStartX && mouseX <= tiledStartX + size.tiledWidth && 
+        const singlePatternContainerWidth = SHOW_SINGLE_PATTERN ? 500 : 0;
+        const tiledStartX = singlePatternContainerWidth;
+        const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
+        if (mouseX >= tiledStartX && mouseX <= tiledStartX + fullTiledWidth && 
             mouseY >= 0 && mouseY <= size.height) {
             
             // Calculate scale factor for tiled pattern (same as in drawTiledPatternWithTransform)
@@ -1608,7 +1791,11 @@ function exportSinglePattern(format) {
     if (format === 'jpg') {
         // Create a temporary canvas for the single pattern
         const size = calculateCanvasSize();
-        const tempCanvas = createGraphics(size.singleWidth, size.singleHeight);
+        const SINGLE_PATTERN_PADDING = 20;
+        // Export with padding included
+        const exportWidth = size.singleWidth + (SINGLE_PATTERN_PADDING * 2);
+        const exportHeight = size.singleHeight + (SINGLE_PATTERN_PADDING * 2);
+        const tempCanvas = createGraphics(exportWidth, exportHeight);
         
         // Draw single pattern to temp canvas
         tempCanvas.background(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
@@ -1621,14 +1808,15 @@ function exportSinglePattern(format) {
             singlePatternScale = SCALE * (size.singleWidth / baseWidth);
         }
         
-        const currentY = (size.singleHeight - (patternHeight * singlePatternScale)) / 2;
+        const currentX = SINGLE_PATTERN_PADDING;
+        const currentY = SINGLE_PATTERN_PADDING;
         
         for (let brick of brickData) {
             tempCanvas.fill(brick.color[0], brick.color[1], brick.color[2]);
             tempCanvas.noStroke();
             
             const brickX = brick.x; // Unwrapped for jagged edges
-            const x = brickX * singlePatternScale;
+            const x = currentX + brickX * singlePatternScale;
             const y = currentY + brick.y * singlePatternScale;
             const w = BRICK_WIDTH * singlePatternScale;
             const h = BRICK_HEIGHT * singlePatternScale;
@@ -1696,6 +1884,7 @@ function exportTiledPattern(format) {
 
 function exportSinglePatternSVG() {
     const size = calculateCanvasSize();
+    const SINGLE_PATTERN_PADDING = 20;
     let singlePatternScale = SCALE;
     if (SHOW_SINGLE_PATTERN) {
         const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
@@ -1704,16 +1893,19 @@ function exportSinglePatternSVG() {
         singlePatternScale = SCALE * (size.singleWidth / baseWidth);
     }
     
-    const currentY = (size.singleHeight - (patternHeight * singlePatternScale)) / 2;
+    const exportWidth = size.singleWidth + (SINGLE_PATTERN_PADDING * 2);
+    const exportHeight = size.singleHeight + (SINGLE_PATTERN_PADDING * 2);
+    const currentX = SINGLE_PATTERN_PADDING;
+    const currentY = SINGLE_PATTERN_PADDING;
     
     let svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="${size.singleWidth}" height="${size.singleHeight}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${size.singleWidth}" height="${size.singleHeight}" fill="rgb(${GROUT_COLOR[0]}, ${GROUT_COLOR[1]}, ${GROUT_COLOR[2]})"/>
+<svg width="${exportWidth}" height="${exportHeight}" xmlns="http://www.w3.org/2000/svg">
+  <rect width="${exportWidth}" height="${exportHeight}" fill="rgb(${GROUT_COLOR[0]}, ${GROUT_COLOR[1]}, ${GROUT_COLOR[2]})"/>
 `;
     
     for (let brick of brickData) {
         const brickX = brick.x; // Unwrapped for jagged edges
-        const x = brickX * singlePatternScale;
+        const x = currentX + brickX * singlePatternScale;
         const y = currentY + brick.y * singlePatternScale;
         const w = BRICK_WIDTH * singlePatternScale;
         const h = BRICK_HEIGHT * singlePatternScale;
