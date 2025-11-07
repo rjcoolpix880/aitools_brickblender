@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brick Blender - Interactive Pattern Generator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            background-color: white;
+            height: 100vh;
+            overflow: hidden;
+        }
+        header {
+            width: 100%;
+            height: 50px;
+            background-color: #727272;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+        }
+        #main-container {
+            display: flex;
+            width: 100%;
+            height: 100vh;
+            padding-top: 50px; /* Account for header */
+        }
+        #left-column {
+            width: 300px;
+            height: 100%;
+            background-color: white;
+            border-right: 1px solid #ddd;
+            padding: 20px;
+            overflow-y: auto;
+            position: fixed;
+            left: 0;
+            top: 100px;
+        }
+        #patterns-container {
+            margin-left: 300px; /* Account for left column */
+            width: calc(100% - 300px);
+            height: calc(100vh - 100px);
+            display: flex;
+            background-color: white;
+        }
+        #single-pattern-container {
+            width: 500px;
+            height: 100%;
+            border-right: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-color: rgb(191, 196, 196); /* Grout color */
+            position: relative;
+        }
+        #tiled-pattern-container {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-color: rgb(191, 196, 196); /* Grout color */
+            position: relative;
+        }
+        .export-buttons {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            gap: 8px;
+            z-index: 100;
+        }
+        .export-buttons button {
+            padding: 8px 12px;
+            font-size: 12px;
+            cursor: pointer;
+            background-color: #2196F3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        .export-buttons button:hover {
+            background-color: #0b7dda;
+        }
+        .export-buttons button.svg {
+            background-color: #FF9800;
+        }
+        .export-buttons button.svg:hover {
+            background-color: #e68900;
+        }
+        canvas {
+            display: block;
+        }
+        #controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        #controls button {
+            padding: 10px;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 100%;
+        }
+        #controls button:hover {
+            background-color: #45a049;
+        }
+        #zoom-display {
+            text-align: center;
+            font-weight: bold;
+            padding: 10px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+        }
+        .help-text {
+            font-size: 11px;
+            color: #666;
+            line-height: 1.4;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .control-group label {
+            font-size: 12px;
+            font-weight: bold;
+            color: #333;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+        }
+        .control-group .value-display {
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+            padding: 5px;
+            background-color: #f0f0f0;
+            border-radius: 4px;
+        }
+        #color-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 12px;
+        }
+        #color-table th {
+            text-align: left;
+            padding: 8px 4px;
+            font-weight: bold;
+            font-size: 11px;
+            color: #333;
+            border-bottom: 2px solid #ddd;
+        }
+        #color-table td {
+            padding: 4px;
+            border-bottom: 1px solid #eee;
+        }
+        #color-table td:first-child {
+            text-align: center;
+            font-weight: bold;
+            width: 30px;
+        }
+        #color-table td:nth-child(2) {
+            width: 50px;
+        }
+        #color-table td:nth-child(3) {
+            text-align: right;
+            padding-right: 8px;
+            width: 60px;
+        }
+        #color-table input[type="color"] {
+            width: 100%;
+            height: 30px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        #color-table .percentage-input {
+            font-family: monospace;
+            font-weight: bold;
+            color: #333;
+            width: 60px;
+            padding: 4px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            text-align: right;
+        }
+        #color-table .percentage-input:focus {
+            outline: none;
+            border-color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <header>Brick Blender - Pattern Generator</header>
+    <div id="main-container">
+        <div id="left-column">
+            <div id="controls">
+                <div class="control-group">
+                    <label for="random-seed-slider">Random Seed:</label>
+                    <input type="range" id="random-seed-slider" min="0" max="1000" value="123" oninput="updateRandomSeed(this.value)">
+                    <div class="value-display" id="random-seed-display">123</div>
+                </div>
+                
+                <div class="control-group" style="margin-top: 15px;">
+                    <label for="grout-color-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Grout Color:</label>
+                    <input type="color" id="grout-color-input" value="#bfc4c4" onchange="updateGroutColor(this.value)" style="width: 100%; height: 40px; border: 1px solid #ccc; border-radius: 4px; cursor: pointer;">
+                </div>
+                
+                <table id="color-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Color</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody id="color-table-body">
+                        <!-- Rows will be generated by JavaScript -->
+                    </tbody>
+                </table>
+                
+                <div class="control-group" style="margin-top: 20px;">
+                    <label style="font-size: 14px; font-weight: bold; margin-bottom: 10px; display: block;">Brick Dimensions</label>
+                    
+                    <div style="margin-bottom: 10px;">
+                        <label for="brick-width-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Brick Width (inches):</label>
+                        <input type="number" id="brick-width-input" min="0.1" max="20" step="0.001" value="7.625" onchange="updateBrickWidth(this.value)" onblur="updateBrickWidth(this.value)" style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    
+                    <div style="margin-bottom: 10px;">
+                        <label for="brick-height-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Brick Height (inches):</label>
+                        <input type="number" id="brick-height-input" min="0.1" max="20" step="0.001" value="3.625" onchange="updateBrickHeight(this.value)" onblur="updateBrickHeight(this.value)" style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    
+                    <div style="margin-bottom: 10px;">
+                        <label for="grout-thickness-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Grout Thickness (inches):</label>
+                        <input type="number" id="grout-thickness-input" min="0" max="5" step="0.001" value="0.375" onchange="updateGroutThickness(this.value)" onblur="updateGroutThickness(this.value)" style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                </div>
+                
+                <div class="control-group" style="margin-top: 20px;">
+                    <label style="font-size: 14px; font-weight: bold; margin-bottom: 10px; display: block;">Pattern Size</label>
+                    
+                    <div style="margin-bottom: 10px;">
+                        <label for="bricks-across-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Bricks Across:</label>
+                        <input type="number" id="bricks-across-input" min="1" max="50" value="6" onchange="updateBricksAcross(this.value)" onblur="updateBricksAcross(this.value)" style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    
+                    <div style="margin-bottom: 10px;">
+                        <label for="courses-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Courses (must be even):</label>
+                        <input type="number" id="courses-input" min="2" max="50" step="2" value="12" onchange="updateCourses(this.value)" onblur="updateCourses(this.value)" style="width: 100%; padding: 6px; border: 1px solid #ccc; border-radius: 4px;">
+                    </div>
+                    
+                    <div style="margin-bottom: 10px;">
+                        <label for="offset-slider" style="font-size: 12px; display: block; margin-bottom: 4px;">Offset %:</label>
+                        <input type="range" id="offset-slider" min="0" max="100" value="50" oninput="updateOffsetPercentage(this.value)">
+                        <div class="value-display" id="offset-display" style="margin-top: 4px;">50%</div>
+                    </div>
+                </div>
+                
+                <div class="control-group" style="margin-top: 20px;">
+                    <button onclick="exportSettings()" style="background-color: #2196F3;">Export Settings</button>
+                    <button onclick="importSettings()" style="background-color: #FF9800;">Import Settings</button>
+                </div>
+                
+                <div class="help-text">
+                    <strong>Interactive Controls:</strong><br>
+                    Mouse wheel over tiled pattern to zoom<br>
+                    Click and drag to pan<br>
+                    Click brick or press 1-9 to change color
+                </div>
+            </div>
+        </div>
+        <div id="patterns-container">
+            <div id="single-pattern-container">
+                <div class="export-buttons">
+                    <button onclick="exportSinglePattern('jpg')">Export JPG</button>
+                    <button class="svg" onclick="exportSinglePattern('svg')">Export SVG</button>
+                </div>
+            </div>
+            <div id="tiled-pattern-container">
+                <div class="export-buttons">
+                    <button onclick="exportTiledPattern('jpg')">Export JPG</button>
+                    <button class="svg" onclick="exportTiledPattern('svg')">Export SVG</button>
+                    <button onclick="resetTiledPatternView()">Reset View</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="sketch.js"></script>
+</body>
+</html>
+
