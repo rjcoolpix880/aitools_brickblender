@@ -2,47 +2,47 @@
 // INPUT PARAMETERS - Configure these at the top
 // ============================================
 
-// Grout settings
-let GROUT_THICKNESS = 0.375; // inches
-let GROUT_COLOR = [191, 196, 196]; // RGB color for grout (light gray)
+// Joint settings
+let JOINT_THICKNESS = 0.375; // inches
+let JOINT_COLOR = [191, 196, 196]; // RGB color for joint (light gray)
 
-// Brick dimensions (in inches)
-let BRICK_WIDTH = 7.625;
-let BRICK_HEIGHT = 3.625;
+// Module dimensions (in inches)
+let MODULE_WIDTH = 7.625;
+let MODULE_HEIGHT = 3.625;
 
 // Coursing offset percentage (0-100, 50 = standard running bond, 0 = stack bond)
-let COURSING_OFFSET_PERCENTAGE = 50; // Percentage of brick width to offset
+let COURSING_OFFSET_PERCENTAGE = 50; // Percentage of module width to offset
 
 // Pattern dimensions (mutable for UI controls)
 let NUM_COURSES = 12; // Number of courses (rows) high (must be even)
-let NUM_BRICKS_ACROSS = 6; // Number of bricks across for tiling pattern
+let NUM_MODULES_ACROSS = 6; // Number of modules across for pattern array
 
 // Random seed for reproducible patterns (will be set by slider)
-let RANDOM_SEED = 123; // Change this to get different random brick arrangements
+let RANDOM_SEED = 123; // Change this to get different random module arrangements
 
-// Brick colors (RGB values) - 9 options (now mutable for UI changes)
-let BRICK_COLOR_1 = [215, 205, 205];   
-let BRICK_COLOR_2 = [128, 128, 128];   
-let BRICK_COLOR_3 = [90, 90, 90];   
-let BRICK_COLOR_4 = [227, 218, 218];   
-let BRICK_COLOR_5 = [160, 82, 45];   
-let BRICK_COLOR_6 = [210, 180, 140]; 
-let BRICK_COLOR_7 = [184, 134, 11];  
-let BRICK_COLOR_8 = [128, 128, 128]; 
-let BRICK_COLOR_9 = [101, 67, 33];   
+// Module colors (RGB values) - 9 options (now mutable for UI changes)
+let MODULE_COLOR_1 = [215, 205, 205];   
+let MODULE_COLOR_2 = [128, 128, 128];   
+let MODULE_COLOR_3 = [90, 90, 90];   
+let MODULE_COLOR_4 = [227, 218, 218];   
+let MODULE_COLOR_5 = [160, 82, 45];   
+let MODULE_COLOR_6 = [210, 180, 140]; 
+let MODULE_COLOR_7 = [184, 134, 11];  
+let MODULE_COLOR_8 = [128, 128, 128]; 
+let MODULE_COLOR_9 = [101, 67, 33];   
 
-// Brick percentages (should total 100%)
+// Module percentages (should total 100%)
 // All 9 colors are always active
 let activeColorIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8]; // All colors (0-8)
-let BRICK_PERCENTAGE_1 = 80;
-let BRICK_PERCENTAGE_2 = 10;
-let BRICK_PERCENTAGE_3 = 5;
-let BRICK_PERCENTAGE_4 = 5;
-let BRICK_PERCENTAGE_5 = 0;
-let BRICK_PERCENTAGE_6 = 0;
-let BRICK_PERCENTAGE_7 = 0;
-let BRICK_PERCENTAGE_8 = 0;
-let BRICK_PERCENTAGE_9 = 0;
+let MODULE_PERCENTAGE_1 = 80;
+let MODULE_PERCENTAGE_2 = 10;
+let MODULE_PERCENTAGE_3 = 5;
+let MODULE_PERCENTAGE_4 = 5;
+let MODULE_PERCENTAGE_5 = 0;
+let MODULE_PERCENTAGE_6 = 0;
+let MODULE_PERCENTAGE_7 = 0;
+let MODULE_PERCENTAGE_8 = 0;
+let MODULE_PERCENTAGE_9 = 0;
 
 // Scale factor for display (pixels per inch)
 const SCALE = 10; // Adjust this to make the pattern larger/smaller on screen
@@ -51,20 +51,20 @@ const SCALE = 10; // Adjust this to make the pattern larger/smaller on screen
 let TILES_HORIZONTAL = 15; // Number of pattern tiles to show horizontally
 let TILES_VERTICAL = 15; // Number of pattern tiles to show vertically
 const TILE_SCALE = 3; // Base scale factor for tiled view (smaller = more tiles fit on screen)
-const SHOW_SINGLE_PATTERN = true; // Show the large single repeating pattern
-const SHOW_TILED_PATTERN = true; // Show the tiled pattern view
+const SHOW_BASE_PATTERN = true; // Show the base repeating pattern
+const SHOW_PATTERN_ARRAY = true; // Show the pattern array view
 const PATTERN_SPACING = 20; // Spacing between the two views in pixels
 
-// Zoom control for tiled pattern (can be adjusted via UI)
-let tiledPatternZoom = 1.0; // Zoom multiplier for tiled pattern
-let tiledPatternPanX = 0; // Pan offset X for tiled pattern
-let tiledPatternPanY = 0; // Pan offset Y for tiled pattern
+// Zoom control for pattern array (can be adjusted via UI)
+let patternArrayZoom = 1.0; // Zoom multiplier for pattern array
+let patternArrayPanX = 0; // Pan offset X for pattern array
+let patternArrayPanY = 0; // Pan offset Y for pattern array
 let isDragging = false; // Whether user is currently dragging
 let wasDragging = false; // Whether user just finished dragging (to prevent click after drag)
 let lastMouseX = 0; // Last mouse X position for dragging
 let lastMouseY = 0; // Last mouse Y position for dragging
-let tiledPatternStartX = 0; // X position where tiled pattern starts on canvas
-let tiledPatternStartY = 0; // Y position where tiled pattern starts on canvas
+let patternArrayStartX = 0; // X position where pattern array starts on canvas
+let patternArrayStartY = 0; // Y position where pattern array starts on canvas
 
 // ============================================
 // END OF INPUT PARAMETERS
@@ -72,25 +72,25 @@ let tiledPatternStartY = 0; // Y position where tiled pattern starts on canvas
 
 let patternWidth; // Width of the repeating pattern in inches
 let patternHeight; // Height of the repeating pattern in inches
-let brickData = []; // Array to store brick positions and colors
+let moduleData = []; // Array to store module positions and colors
 
 function setup() {
     // Set random seed for reproducible patterns
     randomSeed(RANDOM_SEED);
     
     // Calculate pattern dimensions
-    // Pattern width is based on the number of bricks across
-    patternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) - GROUT_THICKNESS;
-    patternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS) - GROUT_THICKNESS;
+    // Pattern width is based on the number of modules across
+    patternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) - JOINT_THICKNESS;
+    patternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS) - JOINT_THICKNESS;
     
-    // Initialize color table UI (must be before generateBrickPattern to set up color refs)
+    // Initialize color table UI (must be before generateModulePattern to set up color refs)
     initializeColorTable();
     
-    // Initialize grout color picker
-    initializeGroutColorPicker();
+    // Initialize joint color picker
+    initializeJointColorPicker();
     
-    // Generate the brick pattern (patternWidth is now defined)
-    generateBrickPattern();
+    // Generate the module pattern (patternWidth is now defined)
+    generateModulePattern();
     
     // Calculate responsive canvas size
     setupCanvas();
@@ -104,8 +104,10 @@ function setup() {
     // Initialize zoom display
     updateZoomDisplay();
     
-    // Initialize tiled pattern dimensions display
-    updateTiledPatternDimensions();
+    // Initialize pattern dimensions display
+    updatePatternDimensions();
+    // Initialize pattern array dimensions display
+    updatePatternArrayDimensions();
 }
 
 function calculateCanvasSize() {
@@ -113,13 +115,13 @@ function calculateCanvasSize() {
     const availHeight = window.innerHeight;
     const SINGLE_PATTERN_PADDING = 50; 
     
-    // Single pattern: fixed 500px width container, but pattern area is 500 - 40 (20px padding each side)
+    // Base pattern: fixed 500px width container, but pattern area is 500 - 40 (20px padding each side)
     let singlePatternWidth = 0;
     let singlePatternHeight = 0;
     
-    if (SHOW_SINGLE_PATTERN) {
+    if (SHOW_BASE_PATTERN) {
         const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-        const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+        const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
         const baseWidth = (patternWidth + maxExtension) * SCALE;
         const baseHeight = patternHeight * SCALE;
         
@@ -142,17 +144,17 @@ function calculateCanvasSize() {
         }
     }
     
-    // Tiled pattern: fills remaining width, scale height to fit
+    // Pattern array: fills remaining width, scale height to fit
     let tiledPatternWidth = 0;
     let tiledPatternHeight = 0;
     
-    if (SHOW_TILED_PATTERN) {
-        const baseTiledWidth = (patternWidth + GROUT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - GROUT_THICKNESS * TILE_SCALE;
-        const baseTiledHeight = (patternHeight + GROUT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - GROUT_THICKNESS * TILE_SCALE;
+    if (SHOW_PATTERN_ARRAY) {
+        const baseTiledWidth = (patternWidth + JOINT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - JOINT_THICKNESS * TILE_SCALE;
+        const baseTiledHeight = (patternHeight + JOINT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - JOINT_THICKNESS * TILE_SCALE;
         
-        // Available width for tiled pattern (total width - left column - single pattern container)
+        // Available width for pattern array (total width - left column - base pattern container)
         // Make sure it fills the entire remaining space
-        const availWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
+        const availWidth = window.innerWidth - 300 - (SHOW_BASE_PATTERN ? 500 : 0);
         
         // Scale to fit available width
         const scaleX = availWidth / baseTiledWidth;
@@ -168,15 +170,15 @@ function calculateCanvasSize() {
     }
     
     // Canvas spans both patterns side by side
-    // For tiled pattern, use full available width to ensure it fills the container
-    // For single pattern, use full container width (500px) to include padding area
-    const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
-    const singlePatternContainerWidth = SHOW_SINGLE_PATTERN ? 500 : 0; // Full container width including padding
+    // For pattern array, use full available width to ensure it fills the container
+    // For base pattern, use full container width (500px) to include padding area
+    const fullTiledWidth = window.innerWidth - 300 - (SHOW_BASE_PATTERN ? 500 : 0);
+    const singlePatternContainerWidth = SHOW_BASE_PATTERN ? 500 : 0; // Full container width including padding
     const canvasWidth = singlePatternContainerWidth + 
-                        (SHOW_TILED_PATTERN ? fullTiledWidth : 0);
+                        (SHOW_PATTERN_ARRAY ? fullTiledWidth : 0);
     const canvasHeight = Math.max(
-        SHOW_SINGLE_PATTERN ? singlePatternHeight : 0,
-        SHOW_TILED_PATTERN ? tiledPatternHeight : 0
+        SHOW_BASE_PATTERN ? singlePatternHeight : 0,
+        SHOW_PATTERN_ARRAY ? tiledPatternHeight : 0
     );
     
     return { 
@@ -216,51 +218,51 @@ function windowResized() {
     drawBothPatterns();
 }
 
-function generateBrickPattern() {
-    // Collect all brick colors and percentages
-    const brickColors = [
-        BRICK_COLOR_1, BRICK_COLOR_2, BRICK_COLOR_3, BRICK_COLOR_4, BRICK_COLOR_5,
-        BRICK_COLOR_6, BRICK_COLOR_7, BRICK_COLOR_8, BRICK_COLOR_9
+function generateModulePattern() {
+    // Collect all module colors and percentages
+    const moduleColors = [
+        MODULE_COLOR_1, MODULE_COLOR_2, MODULE_COLOR_3, MODULE_COLOR_4, MODULE_COLOR_5,
+        MODULE_COLOR_6, MODULE_COLOR_7, MODULE_COLOR_8, MODULE_COLOR_9
     ];
     
-    const brickPercentages = [
-        BRICK_PERCENTAGE_1, BRICK_PERCENTAGE_2, BRICK_PERCENTAGE_3, BRICK_PERCENTAGE_4,
-        BRICK_PERCENTAGE_5, BRICK_PERCENTAGE_6, BRICK_PERCENTAGE_7, BRICK_PERCENTAGE_8,
-        BRICK_PERCENTAGE_9
+    const modulePercentages = [
+        MODULE_PERCENTAGE_1, MODULE_PERCENTAGE_2, MODULE_PERCENTAGE_3, MODULE_PERCENTAGE_4,
+        MODULE_PERCENTAGE_5, MODULE_PERCENTAGE_6, MODULE_PERCENTAGE_7, MODULE_PERCENTAGE_8,
+        MODULE_PERCENTAGE_9
     ];
     
     // Only use active colors for pattern generation
     const activePercentages = [];
     for (let i = 0; i < 9; i++) {
         if (activeColorIndices.includes(i)) {
-            activePercentages.push(brickPercentages[i]);
+            activePercentages.push(modulePercentages[i]);
         } else {
             activePercentages.push(0); // Inactive colors get 0%
         }
     }
     
-    // Calculate total number of bricks needed
-    // For offset rows with wrapping, we still use NUM_BRICKS_ACROSS per course
-    // The wrapping will handle bricks that extend beyond the pattern width
-    const totalBricks = NUM_COURSES * NUM_BRICKS_ACROSS;
+    // Calculate total number of modules needed
+    // For offset rows with wrapping, we still use NUM_MODULES_ACROSS per course
+    // The wrapping will handle modules that extend beyond the pattern width
+    const totalModules = NUM_COURSES * NUM_MODULES_ACROSS;
     
-    // Calculate how many bricks of each color we need (only active colors)
-    const brickCounts = [];
-    let assignedBricks = 0;
+    // Calculate how many modules of each color we need (only active colors)
+    const moduleCounts = [];
+    let assignedModules = 0;
     
     for (let i = 0; i < 9; i++) {
-        // Only count bricks for active colors
+        // Only count modules for active colors
         if (activeColorIndices.includes(i)) {
-            const count = Math.round((activePercentages[i] / 100) * totalBricks);
-            brickCounts.push(count);
-            assignedBricks += count;
+            const count = Math.round((activePercentages[i] / 100) * totalModules);
+            moduleCounts.push(count);
+            assignedModules += count;
         } else {
-            brickCounts.push(0); // Inactive colors get 0 bricks
+            moduleCounts.push(0); // Inactive colors get 0 modules
         }
     }
     
     // Adjust for rounding errors - add/subtract from the largest active color
-    const difference = totalBricks - assignedBricks;
+    const difference = totalModules - assignedModules;
     if (difference !== 0 && activeColorIndices.length > 0) {
         let maxIndex = activeColorIndices[0];
         let maxPercentage = activePercentages[activeColorIndices[0]];
@@ -271,17 +273,17 @@ function generateBrickPattern() {
                 maxIndex = idx;
             }
         }
-        brickCounts[maxIndex] += difference;
+        moduleCounts[maxIndex] += difference;
     }
     
-    // Create array of all bricks with their colors (only active colors)
-    const allBricks = [];
+    // Create array of all modules with their colors (only active colors)
+    const allModules = [];
     for (let i = 0; i < 9; i++) {
-        // Only create bricks for active colors
-        if (activeColorIndices.includes(i) && brickCounts[i] > 0) {
-            for (let j = 0; j < brickCounts[i]; j++) {
-                allBricks.push({
-                    color: brickColors[i],
+        // Only create modules for active colors
+        if (activeColorIndices.includes(i) && moduleCounts[i] > 0) {
+            for (let j = 0; j < moduleCounts[i]; j++) {
+                allModules.push({
+                    color: moduleColors[i],
                     colorIndex: i
                 });
             }
@@ -289,74 +291,74 @@ function generateBrickPattern() {
     }
     
     // Use distributed placement to spread colors evenly (dithering-like approach)
-    const distributedBricks = distributeColorsEvenly(allBricks, brickCounts, totalBricks);
+    const distributedModules = distributeColorsEvenly(allModules, moduleCounts, totalModules);
     
     // Apply controlled local jitter for natural variation while maintaining seed
-    const jitteredBricks = applyLocalJitter(distributedBricks);
+    const jitteredModules = applyLocalJitter(distributedModules);
     
-    // Now place bricks in the pattern with running bond offset
+    // Now place modules in the pattern with running bond offset
     // Store both unwrapped positions (for jagged edges) and wrapped positions (for tiling)
-    brickData = [];
-    let brickIndex = 0;
+    moduleData = [];
+    let moduleIndex = 0;
     
     // Convert offset percentage to actual offset value (0-1)
     const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
     
     for (let course = 0; course < NUM_COURSES; course++) {
         const isOffset = course % 2 !== 0 && COURSING_OFFSET > 0;
-        const offset = isOffset ? COURSING_OFFSET * BRICK_WIDTH : 0;
+        const offset = isOffset ? COURSING_OFFSET * MODULE_WIDTH : 0;
         
-        // Place exactly NUM_BRICKS_ACROSS bricks per course
-        for (let brick = 0; brick < NUM_BRICKS_ACROSS; brick++) {
-            if (brickIndex >= jitteredBricks.length) break;
+        // Place exactly NUM_MODULES_ACROSS modules per course
+        for (let module = 0; module < NUM_MODULES_ACROSS; module++) {
+            if (moduleIndex >= jitteredModules.length) break;
             
-            // Store the unwrapped position (for jagged edges in single pattern view)
-            const xUnwrapped = (brick * (BRICK_WIDTH + GROUT_THICKNESS)) + offset;
+            // Store the unwrapped position (for jagged edges in base pattern view)
+            const xUnwrapped = (module * (MODULE_WIDTH + JOINT_THICKNESS)) + offset;
             
             // Calculate wrapped position (for seamless tiling)
             let xWrapped = xUnwrapped;
-            if (xWrapped + BRICK_WIDTH > patternWidth + 0.01) {
-                xWrapped = xWrapped - patternWidth - GROUT_THICKNESS;
+            if (xWrapped + MODULE_WIDTH > patternWidth + 0.01) {
+                xWrapped = xWrapped - patternWidth - JOINT_THICKNESS;
             }
             
-            const y = course * (BRICK_HEIGHT + GROUT_THICKNESS);
+            const y = course * (MODULE_HEIGHT + JOINT_THICKNESS);
             
-            brickData.push({
+            moduleData.push({
                 x: xUnwrapped,  // Unwrapped position for jagged edges
                 xWrapped: xWrapped,  // Wrapped position for tiling
                 y: y,
-                color: jitteredBricks[brickIndex].color,
-                colorIndex: jitteredBricks[brickIndex].colorIndex  // Store color index for cycling
+                color: jitteredModules[moduleIndex].color,
+                colorIndex: jitteredModules[moduleIndex].colorIndex  // Store color index for cycling
             });
-            brickIndex++;
+            moduleIndex++;
         }
     }
 }
 
-function distributeColorsEvenly(bricks, brickCounts, totalBricks) {
+function distributeColorsEvenly(modules, moduleCounts, totalModules) {
     // Use error diffusion dithering to distribute colors evenly
     // This prevents clumping while maintaining the correct percentages
     
     // Create error accumulator for each color
     const errors = new Array(9).fill(0);
-    const result = new Array(totalBricks);
-    const available = [...bricks]; // Copy of available bricks
+    const result = new Array(totalModules);
+    const available = [...modules]; // Copy of available modules
     const usedCount = new Array(9).fill(0);
     
     // Calculate ideal spacing for each color
     const idealSpacing = [];
     for (let i = 0; i < 9; i++) {
-        idealSpacing.push(brickCounts[i] > 0 ? totalBricks / brickCounts[i] : Infinity);
+        idealSpacing.push(moduleCounts[i] > 0 ? totalModules / moduleCounts[i] : Infinity);
     }
     
-    // Place bricks one by one using error diffusion
-    for (let pos = 0; pos < totalBricks; pos++) {
+    // Place modules one by one using error diffusion
+    for (let pos = 0; pos < totalModules; pos++) {
         let bestColorIndex = -1;
         let bestScore = Infinity;
         
         // Find the color that "should" be placed here based on error
         for (let i = 0; i < 9; i++) {
-            if (usedCount[i] < brickCounts[i]) {
+            if (usedCount[i] < moduleCounts[i]) {
                 // Calculate how "overdue" this color is
                 const expectedCount = (pos + 1) / idealSpacing[i];
                 const actualCount = usedCount[i];
@@ -372,27 +374,27 @@ function distributeColorsEvenly(bricks, brickCounts, totalBricks) {
             }
         }
         
-        // Find a brick of the selected color
-        let brickIndex = -1;
+        // Find a module of the selected color
+        let moduleIndex = -1;
         for (let i = 0; i < available.length; i++) {
             if (available[i].colorIndex === bestColorIndex) {
-                brickIndex = i;
+                moduleIndex = i;
                 break;
             }
         }
         
-        if (brickIndex >= 0) {
-            result[pos] = available[brickIndex];
+        if (moduleIndex >= 0) {
+            result[pos] = available[moduleIndex];
             usedCount[bestColorIndex]++;
             
             // Update error for this color
             const expectedCount = (pos + 1) / idealSpacing[bestColorIndex];
             errors[bestColorIndex] = expectedCount - usedCount[bestColorIndex];
             
-            // Remove used brick
-            available.splice(brickIndex, 1);
+            // Remove used module
+            available.splice(moduleIndex, 1);
         } else {
-            // Fallback: use any available brick
+            // Fallback: use any available module
             result[pos] = available.shift();
             if (result[pos]) {
                 usedCount[result[pos].colorIndex]++;
@@ -403,10 +405,10 @@ function distributeColorsEvenly(bricks, brickCounts, totalBricks) {
     return result;
 }
 
-function applyLocalJitter(bricks) {
+function applyLocalJitter(modules) {
     // Apply controlled random swaps within local neighborhoods
     // This adds natural variation while maintaining overall distribution
-    const result = [...bricks];
+    const result = [...modules];
     const neighborhoodSize = 3; // Swap within 3 positions
     const swapProbability = 0.3; // 30% chance to swap
     
@@ -469,11 +471,11 @@ function inchesToFeetAndFractionalInches(inches) {
     return result || '0"';
 }
 
-// Draw pattern dimensions below and to the right of the single pattern
+// Draw pattern dimensions below and to the right of the base pattern
 function drawPatternDimensions(offsetX, offsetY, scale, size) {
-    // Calculate pattern dimensions using the user's formula: num bricks * (brick width + grout size)
-    const calculatedWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS);
-    const calculatedHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS);
+    // Calculate pattern dimensions using the user's formula: num modules * (module width + joint size)
+    const calculatedWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS);
+    const calculatedHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS);
     
     // Convert to feet and fractional inches
     const widthText = inchesToFeetAndFractionalInches(calculatedWidth);
@@ -481,7 +483,7 @@ function drawPatternDimensions(offsetX, offsetY, scale, size) {
     
     // Calculate pattern dimensions in pixels
     const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-    const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+    const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
     const patternWidthPixels = (patternWidth + maxExtension) * scale;
     const patternHeightPixels = patternHeight * scale;
     
@@ -503,16 +505,16 @@ function drawPatternDimensions(offsetX, offsetY, scale, size) {
     text(heightText, heightTextX, heightTextY);
 }
 
-// Draw tiled pattern dimensions below and to the right of the tiled pattern area
-function drawTiledPatternDimensions(offsetX, offsetY, scale, patternWidthPixels, patternHeightPixels) {
+// Draw pattern array dimensions below and to the right of the pattern array area
+function drawPatternArrayDimensions(offsetX, offsetY, scale, patternWidthPixels, patternHeightPixels) {
     // Calculate total dimensions of the tiled pattern in inches
     // Total width = number of tiles horizontally * pattern width (including grout between tiles)
-    const singlePatternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS);
-    const singlePatternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS);
+    const singlePatternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS);
+    const singlePatternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS);
     
     // Total dimensions = tiles * pattern size - grout thickness (last tile doesn't need grout after it)
-    const totalWidth = TILES_HORIZONTAL * singlePatternWidth - GROUT_THICKNESS;
-    const totalHeight = TILES_VERTICAL * singlePatternHeight - GROUT_THICKNESS;
+    const totalWidth = TILES_HORIZONTAL * singlePatternWidth - JOINT_THICKNESS;
+    const totalHeight = TILES_VERTICAL * singlePatternHeight - JOINT_THICKNESS;
     
     // Convert to feet and fractional inches
     const widthText = inchesToFeetAndFractionalInches(totalWidth);
@@ -546,18 +548,18 @@ function drawBothPatterns() {
     
     // Calculate scale factors for single pattern (needed for drawing)
     let singlePatternScale = SCALE;
-    if (SHOW_SINGLE_PATTERN) {
+    if (SHOW_BASE_PATTERN) {
         const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-        const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+        const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
         const baseWidth = (patternWidth + maxExtension) * SCALE;
         singlePatternScale = SCALE * (size.singleWidth / baseWidth);
     }
     
     // Draw grout-colored background for entire canvas (single pattern area)
     // Include padding area - the container is 500px wide, so we need to draw background for full width
-    fill(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+    fill(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
     noStroke();
-    if (SHOW_SINGLE_PATTERN) {
+    if (SHOW_BASE_PATTERN) {
         // Draw background for the full container width (500px) including padding
         // The canvas starts at the left edge of the pattern area, but we need to account for padding
         const SINGLE_PATTERN_PADDING = 20;
@@ -566,45 +568,45 @@ function drawBothPatterns() {
     }
     
     // Draw tiled pattern first (behind single pattern) if enabled
-    if (SHOW_TILED_PATTERN) {
+    if (SHOW_PATTERN_ARRAY) {
         // Store the position where tiled pattern starts (for mouse interaction)
         // Use full container width (500px) for single pattern area
-        const singlePatternContainerWidth = SHOW_SINGLE_PATTERN ? 500 : 0;
-        tiledPatternStartX = singlePatternContainerWidth;
+        const singlePatternContainerWidth = SHOW_BASE_PATTERN ? 500 : 0;
+        patternArrayStartX = singlePatternContainerWidth;
         
         // Calculate the full width available for tiled pattern (to fill entire container)
-        const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
+        const fullTiledWidth = window.innerWidth - 300 - (SHOW_BASE_PATTERN ? 500 : 0);
         
         // Center vertically
         currentY = (size.height - size.tiledHeight) / 2;
-        tiledPatternStartY = currentY;
+        patternArrayStartY = currentY;
         
         // Draw grout-colored background for entire tiled pattern area (fill full width)
-        fill(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+        fill(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
         noStroke();
-        rect(tiledPatternStartX, 0, fullTiledWidth, size.height);
+        rect(patternArrayStartX, 0, fullTiledWidth, size.height);
         
         // Use clipping to restrict tiled pattern to its area only
         push();
         // Set clipping region for tiled pattern area (full width)
         drawingContext.beginPath();
-        drawingContext.rect(tiledPatternStartX, 0, fullTiledWidth, size.height);
+        drawingContext.rect(patternArrayStartX, 0, fullTiledWidth, size.height);
         drawingContext.clip();
         
         // Draw tiled pattern with transformations for zoom and pan
-        drawTiledPatternWithTransform(tiledPatternStartX, currentY);
+        drawPatternArrayWithTransform(patternArrayStartX, currentY);
         
         pop(); // Restore clipping
     }
     
     // Draw single large pattern on top (with jagged edges - no wrapping)
-    if (SHOW_SINGLE_PATTERN) {
+    if (SHOW_BASE_PATTERN) {
         const SINGLE_PATTERN_PADDING = 20;
         const containerWidth = 500; // Full container width
         
         // Calculate pattern dimensions in pixels for centering
         const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-        const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+        const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
         const patternWidthPixels = (patternWidth + maxExtension) * singlePatternScale;
         const patternHeightPixels = patternHeight * singlePatternScale;
         
@@ -624,19 +626,19 @@ function drawBothPatterns() {
     
     // Draw a mask rectangle above the repeating pattern to prevent it from showing behind single pattern when zoomed
     // This must be drawn AFTER the tiled pattern but ensures it stays on top
-    if (SHOW_SINGLE_PATTERN && SHOW_TILED_PATTERN) {
+    if (SHOW_BASE_PATTERN && SHOW_PATTERN_ARRAY) {
         const SINGLE_PATTERN_PADDING = 20;
         const containerWidth = 500; // Full container width
         
         // Draw a grout-colored rectangle that covers the single pattern area including padding
         // This ensures the tiled pattern doesn't bleed through when zoomed
-        fill(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+        fill(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
         noStroke();
         rect(0, 0, containerWidth, size.height);
         
         // Redraw the single pattern on top of the mask
         const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-        const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+        const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
         const patternWidthPixels = (patternWidth + maxExtension) * singlePatternScale;
         const patternHeightPixels = patternHeight * singlePatternScale;
         
@@ -654,44 +656,44 @@ function drawBothPatterns() {
 function drawPatternAtPosition(offsetX, offsetY, scale, useWrapping = true) {
     // Draw the pattern at a specific position and scale
     // useWrapping: if true, uses wrapped positions for seamless tiling; if false, uses unwrapped for jagged edges
-    for (let brick of brickData) {
-        fill(brick.color[0], brick.color[1], brick.color[2]);
+    for (let module of moduleData) {
+        fill(module.color[0], module.color[1], module.color[2]);
         noStroke();
         
         // Use wrapped or unwrapped position based on parameter
-        const brickX = useWrapping ? brick.xWrapped : brick.x;
-        let x = offsetX + brickX * scale;
-        const y = offsetY + brick.y * scale;
-        const w = BRICK_WIDTH * scale;
-        const h = BRICK_HEIGHT * scale;
+        const moduleX = useWrapping ? module.xWrapped : module.x;
+        let x = offsetX + moduleX * scale;
+        const y = offsetY + module.y * scale;
+        const w = MODULE_WIDTH * scale;
+        const h = MODULE_HEIGHT * scale;
         
-        // Draw the brick at its position
+        // Draw the module at its position
         rect(x, y, w, h);
         
-        // If wrapping is enabled, also draw wrapped bricks at their alternate positions
+        // If wrapping is enabled, also draw wrapped modules at their alternate positions
         if (useWrapping) {
-            // If brick has negative x (wraps from end to beginning), also draw it wrapped at the end
-            if (brickX < 0) {
-                x = offsetX + (brickX + patternWidth + GROUT_THICKNESS) * scale;
+            // If module has negative x (wraps from end to beginning), also draw it wrapped at the end
+            if (moduleX < 0) {
+                x = offsetX + (moduleX + patternWidth + JOINT_THICKNESS) * scale;
                 rect(x, y, w, h);
             }
             
-            // If brick extends beyond pattern width (wraps from beginning to end), also draw it wrapped at the start
-            if (brickX + BRICK_WIDTH > patternWidth + 0.01) {
-                x = offsetX + (brickX - patternWidth - GROUT_THICKNESS) * scale;
+            // If module extends beyond pattern width (wraps from beginning to end), also draw it wrapped at the start
+            if (moduleX + MODULE_WIDTH > patternWidth + 0.01) {
+                x = offsetX + (moduleX - patternWidth - JOINT_THICKNESS) * scale;
                 rect(x, y, w, h);
             }
         }
     }
 }
 
-function drawTiledPatternWithTransform(offsetX, offsetY) {
+function drawPatternArrayWithTransform(offsetX, offsetY) {
     // Draw the pattern tiled multiple times with zoom and pan transformations
     const size = calculateCanvasSize();
     
     // Calculate scale factor for tiled pattern based on actual display size
-    const baseTiledWidth = (patternWidth + GROUT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - GROUT_THICKNESS * TILE_SCALE;
-    const baseTiledHeight = (patternHeight + GROUT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - GROUT_THICKNESS * TILE_SCALE;
+    const baseTiledWidth = (patternWidth + JOINT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - JOINT_THICKNESS * TILE_SCALE;
+    const baseTiledHeight = (patternHeight + JOINT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - JOINT_THICKNESS * TILE_SCALE;
     const tiledPatternScale = TILE_SCALE * (size.tiledWidth / baseTiledWidth);
     
     push(); // Save current transformation state
@@ -700,19 +702,19 @@ function drawTiledPatternWithTransform(offsetX, offsetY) {
     translate(offsetX, offsetY);
     
     // Apply zoom first (scale from origin)
-    scale(tiledPatternZoom);
+    scale(patternArrayZoom);
     
     // Then apply pan (pan is already in world coordinates, so it works with zoom)
-    translate(tiledPatternPanX, tiledPatternPanY);
+    translate(patternArrayPanX, patternArrayPanY);
     
     // Draw the tiled pattern at calculated scale
-    drawTiledPatternAtPosition(0, 0, tiledPatternScale);
+    drawPatternArrayAtPosition(0, 0, tiledPatternScale);
     
     pop(); // Restore transformation state
     
 }
 
-function drawTiledPatternAtPosition(offsetX, offsetY, scale) {
+function drawPatternArrayAtPosition(offsetX, offsetY, scale) {
     // Draw the pattern tiled multiple times at a specific position
     // Add grout thickness between tiles for proper spacing
     // scale: the scale factor to use for drawing the tiled pattern
@@ -720,28 +722,28 @@ function drawTiledPatternAtPosition(offsetX, offsetY, scale) {
     for (let tileY = 0; tileY < TILES_VERTICAL; tileY++) {
         for (let tileX = 0; tileX < TILES_HORIZONTAL; tileX++) {
             // Calculate offset for this tile, accounting for grout between tiles
-            const tileOffsetX = offsetX + tileX * (patternWidth + GROUT_THICKNESS) * scale;
-            const tileOffsetY = offsetY + tileY * (patternHeight + GROUT_THICKNESS) * scale;
+            const tileOffsetX = offsetX + tileX * (patternWidth + JOINT_THICKNESS) * scale;
+            const tileOffsetY = offsetY + tileY * (patternHeight + JOINT_THICKNESS) * scale;
             
-            // Draw all bricks for this tile with wrapping enabled for seamless tiling
+            // Draw all modules for this tile with wrapping enabled for seamless tiling
             drawPatternAtPosition(tileOffsetX, tileOffsetY, scale, true);
         }
     }
 }
 
-function drawTiledPattern() {
+function drawPatternArray() {
     // Draw grout (background)
-    background(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+    background(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
     
     // Draw the pattern tiled multiple times
-    drawTiledPatternAtPosition(0, 0);
+    drawPatternArrayAtPosition(0, 0);
 }
 
 function drawPattern() {
     // Draw grout (background)
-    background(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+    background(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
     
-    // Draw all bricks (with jagged edges - no wrapping)
+    // Draw all modules (with jagged edges - no wrapping)
     drawPatternAtPosition(0, 0, SCALE, false);
 }
 
@@ -752,7 +754,7 @@ function draw() {
 
 function mousePressed() {
     // Only allow dragging if mouse is over tiled pattern AND not over left column
-    if (SHOW_TILED_PATTERN && isMouseOverTiledPattern() && !isMouseOverLeftColumn()) {
+    if (SHOW_PATTERN_ARRAY && isMouseOverPatternArray() && !isMouseOverLeftColumn()) {
         isDragging = true;
         lastMouseX = mouseX;
         lastMouseY = mouseY;
@@ -770,10 +772,10 @@ function mouseClicked() {
         return;
     }
     
-    const brickIndex = getBrickUnderMouse();
-    if (brickIndex >= 0) {
+    const moduleIndex = getModuleUnderMouse();
+    if (moduleIndex >= 0) {
         // Cycle to next available color
-        cycleBrickColor(brickIndex);
+        cycleModuleColor(moduleIndex);
         updateColorPercentages(); // Update percentages display
         drawBothPatterns();
     }
@@ -785,11 +787,11 @@ function keyPressed() {
     if (key >= '1' && key <= '9') {
         const colorIndex = parseInt(key) - 1; // Convert '1'-'9' to 0-8
         
-        // Get the brick under the mouse cursor
-        const brickIndex = getBrickUnderMouse();
-        if (brickIndex >= 0) {
-            // Set the brick to the specified color
-            setBrickColor(brickIndex, colorIndex);
+        // Get the module under the mouse cursor
+        const moduleIndex = getModuleUnderMouse();
+        if (moduleIndex >= 0) {
+            // Set the module to the specified color
+            setModuleColor(moduleIndex, colorIndex);
             updateColorPercentages(); // Update percentages display
             drawBothPatterns();
         }
@@ -805,14 +807,14 @@ function mouseReleased() {
 }
 
 function mouseDragged() {
-    if (isDragging && SHOW_TILED_PATTERN) {
+    if (isDragging && SHOW_PATTERN_ARRAY) {
         wasDragging = true; // Mark that dragging occurred
         // Calculate pan delta (inverse of zoom so panning speed stays consistent)
-        const deltaX = (mouseX - lastMouseX) / tiledPatternZoom;
-        const deltaY = (mouseY - lastMouseY) / tiledPatternZoom;
+        const deltaX = (mouseX - lastMouseX) / patternArrayZoom;
+        const deltaY = (mouseY - lastMouseY) / patternArrayZoom;
         
-        tiledPatternPanX += deltaX;
-        tiledPatternPanY += deltaY;
+        patternArrayPanX += deltaX;
+        patternArrayPanY += deltaY;
         
         lastMouseX = mouseX;
         lastMouseY = mouseY;
@@ -821,28 +823,28 @@ function mouseDragged() {
 
 function mouseWheel(event) {
     // Only zoom if mouse is over the tiled pattern area AND not over left column
-    if (SHOW_TILED_PATTERN && isMouseOverTiledPattern() && !isMouseOverLeftColumn()) {
+    if (SHOW_PATTERN_ARRAY && isMouseOverPatternArray() && !isMouseOverLeftColumn()) {
         const zoomFactor = event.delta > 0 ? 0.9 : 1.1;
-        const newZoom = tiledPatternZoom * zoomFactor;
+        const newZoom = patternArrayZoom * zoomFactor;
         
         // Clamp zoom between min and max
         const clampedZoom = Math.max(0.1, Math.min(10.0, newZoom));
         
-        if (clampedZoom !== tiledPatternZoom) {
+        if (clampedZoom !== patternArrayZoom) {
             // Calculate mouse position relative to tiled pattern
-            const mouseXRelative = mouseX - tiledPatternStartX;
-            const mouseYRelative = mouseY - tiledPatternStartY;
+            const mouseXRelative = mouseX - patternArrayStartX;
+            const mouseYRelative = mouseY - patternArrayStartY;
             
             // Convert to world coordinates (before zoom)
-            const worldX = (mouseXRelative - tiledPatternPanX) / tiledPatternZoom;
-            const worldY = (mouseYRelative - tiledPatternPanY) / tiledPatternZoom;
+            const worldX = (mouseXRelative - patternArrayPanX) / patternArrayZoom;
+            const worldY = (mouseYRelative - patternArrayPanY) / patternArrayZoom;
             
             // Update zoom
-            tiledPatternZoom = clampedZoom;
+            patternArrayZoom = clampedZoom;
             
             // Adjust pan to zoom at mouse position
-            tiledPatternPanX = mouseXRelative - worldX * tiledPatternZoom;
-            tiledPatternPanY = mouseYRelative - worldY * tiledPatternZoom;
+            patternArrayPanX = mouseXRelative - worldX * patternArrayZoom;
+            patternArrayPanY = mouseYRelative - worldY * patternArrayZoom;
             
             updateZoomDisplay();
         }
@@ -851,16 +853,16 @@ function mouseWheel(event) {
     }
 }
 
-function isMouseOverTiledPattern() {
-    if (!SHOW_TILED_PATTERN) return false;
+function isMouseOverPatternArray() {
+    if (!SHOW_PATTERN_ARRAY) return false;
     
     const size = calculateCanvasSize();
-    const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
+    const fullTiledWidth = window.innerWidth - 300 - (SHOW_BASE_PATTERN ? 500 : 0);
     
     // Check if mouse is within the tiled pattern area on canvas
     // Mouse position relative to canvas
-    const mouseXRelative = mouseX - tiledPatternStartX;
-    const mouseYRelative = mouseY - tiledPatternStartY;
+    const mouseXRelative = mouseX - patternArrayStartX;
+    const mouseYRelative = mouseY - patternArrayStartY;
     
     // Check if within tiled pattern bounds (with generous bounds for zoom/pan)
     return mouseXRelative >= -fullTiledWidth && mouseXRelative <= fullTiledWidth * 2 &&
@@ -887,70 +889,92 @@ function isMouseOverLeftColumn() {
 }
 
 // Functions to control zoom (called from HTML buttons)
-function zoomInTiledPattern() {
-    if (!SHOW_TILED_PATTERN) return;
+function zoomInPatternArray() {
+    if (!SHOW_PATTERN_ARRAY) return;
     
     const zoomFactor = 1.2;
-    const newZoom = Math.min(tiledPatternZoom * zoomFactor, 10.0); // Max 10x zoom
+    const newZoom = Math.min(patternArrayZoom * zoomFactor, 10.0); // Max 10x zoom
     
-    if (newZoom !== tiledPatternZoom) {
+    if (newZoom !== patternArrayZoom) {
         const size = calculateCanvasSize();
         const centerX = size.tiledWidth / 2;
         const centerY = size.tiledHeight / 2;
         
         // Adjust pan to zoom at center
-        tiledPatternPanX = centerX - (centerX - tiledPatternPanX) * (newZoom / tiledPatternZoom);
-        tiledPatternPanY = centerY - (centerY - tiledPatternPanY) * (newZoom / tiledPatternZoom);
+        patternArrayPanX = centerX - (centerX - patternArrayPanX) * (newZoom / patternArrayZoom);
+        patternArrayPanY = centerY - (centerY - patternArrayPanY) * (newZoom / patternArrayZoom);
         
-        tiledPatternZoom = newZoom;
+        patternArrayZoom = newZoom;
         updateZoomDisplay();
     }
 }
 
-function zoomOutTiledPattern() {
-    if (!SHOW_TILED_PATTERN) return;
+function zoomOutPatternArray() {
+    if (!SHOW_PATTERN_ARRAY) return;
     
     const zoomFactor = 1.2;
-    const newZoom = Math.max(tiledPatternZoom / zoomFactor, 0.1); // Min 0.1x zoom
+    const newZoom = Math.max(patternArrayZoom / zoomFactor, 0.1); // Min 0.1x zoom
     
-    if (newZoom !== tiledPatternZoom) {
+    if (newZoom !== patternArrayZoom) {
         const size = calculateCanvasSize();
         const centerX = size.tiledWidth / 2;
         const centerY = size.tiledHeight / 2;
         
         // Adjust pan to zoom at center
-        tiledPatternPanX = centerX - (centerX - tiledPatternPanX) * (newZoom / tiledPatternZoom);
-        tiledPatternPanY = centerY - (centerY - tiledPatternPanY) * (newZoom / tiledPatternZoom);
+        patternArrayPanX = centerX - (centerX - patternArrayPanX) * (newZoom / patternArrayZoom);
+        patternArrayPanY = centerY - (centerY - patternArrayPanY) * (newZoom / patternArrayZoom);
         
-        tiledPatternZoom = newZoom;
+        patternArrayZoom = newZoom;
         updateZoomDisplay();
     }
 }
 
-function resetTiledPatternView() {
+function resetPatternArrayView() {
     // Reset zoom and pan to defaults
-    tiledPatternZoom = 1.0;
-    tiledPatternPanX = 0;
-    tiledPatternPanY = 0;
+    patternArrayZoom = 1.0;
+    patternArrayPanX = 0;
+    patternArrayPanY = 0;
     updateZoomDisplay();
 }
 
 function updateZoomDisplay() {
     const zoomDisplay = document.getElementById('zoom-display');
     if (zoomDisplay) {
-        zoomDisplay.textContent = `Zoom: ${Math.round(tiledPatternZoom * 100)}%`;
+        zoomDisplay.textContent = `Zoom: ${Math.round(patternArrayZoom * 100)}%`;
+    }
+}
+
+// Update the total width and height displays for the pattern (modules across and courses)
+function updatePatternDimensions() {
+    // Calculate total dimensions of the pattern in inches
+    const totalWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS);
+    const totalHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS);
+    
+    // Convert to feet and fractional inches
+    const widthText = inchesToFeetAndFractionalInches(totalWidth);
+    const heightText = inchesToFeetAndFractionalInches(totalHeight);
+    
+    // Update the display elements
+    const widthDisplay = document.getElementById('modules-width-display');
+    const heightDisplay = document.getElementById('courses-height-display');
+    
+    if (widthDisplay) {
+        widthDisplay.textContent = widthText;
+    }
+    if (heightDisplay) {
+        heightDisplay.textContent = heightText;
     }
 }
 
 // Update the total width and height displays for the tiled pattern
-function updateTiledPatternDimensions() {
+function updatePatternArrayDimensions() {
     // Calculate total dimensions of the tiled pattern in inches
-    const singlePatternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS);
-    const singlePatternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS);
+    const singlePatternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS);
+    const singlePatternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS);
     
-    // Total dimensions = tiles * pattern size - grout thickness (last tile doesn't need grout after it)
-    const totalWidth = TILES_HORIZONTAL * singlePatternWidth - GROUT_THICKNESS;
-    const totalHeight = TILES_VERTICAL * singlePatternHeight - GROUT_THICKNESS;
+    // Total dimensions = tiles * pattern size
+    const totalWidth = TILES_HORIZONTAL * singlePatternWidth;
+    const totalHeight = TILES_VERTICAL * singlePatternHeight;
     
     // Convert to feet and fractional inches
     const widthText = inchesToFeetAndFractionalInches(totalWidth);
@@ -968,24 +992,29 @@ function updateTiledPatternDimensions() {
     }
 }
 
-// Initialize grout color picker with current value
-function initializeGroutColorPicker() {
-    const groutColorInput = document.getElementById('grout-color-input');
-    if (groutColorInput) {
-        const hexColor = rgbToHex(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
-        groutColorInput.value = hexColor;
+// Initialize joint color picker with current value
+function initializeJointColorPicker() {
+    const jointColorInput = document.getElementById('joint-color-input');
+    if (jointColorInput) {
+        const hexColor = rgbToHex(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
+        jointColorInput.value = hexColor;
+        // Set CSS variable for lightened background
+        document.documentElement.style.setProperty('--joint-color', hexColor);
     }
 }
 
 // Function to update grout color from color picker
-function updateGroutColor(hexValue) {
+function updateJointColor(hexValue) {
     const rgb = hexToRgb(hexValue);
     if (!rgb) return;
     
-    // Update the grout color
-    GROUT_COLOR = rgb;
+    // Update the joint color
+    JOINT_COLOR = rgb;
     
-    // Redraw patterns to show new grout color
+    // Update CSS variable for lightened background
+    document.documentElement.style.setProperty('--joint-color', hexValue);
+    
+    // Redraw patterns to show new joint color
     drawBothPatterns();
 }
 
@@ -999,31 +1028,31 @@ function updateRandomSeed(value) {
     
     // Regenerate the pattern with new seed
     randomSeed(RANDOM_SEED);
-    generateBrickPattern();
+    generateModulePattern();
     updateColorPercentages(); // Update percentages display
     drawBothPatterns();
 }
 
-// Function to update brick width
-function updateBrickWidth(value) {
+// Function to update module width
+function updateModuleWidth(value) {
     const newValue = parseFloat(value);
-    if (isNaN(newValue) || newValue < 0.1 || newValue > 20) {
+    if (isNaN(newValue) || newValue < 0.1) {
         // Invalid input, restore current value
-        const input = document.getElementById('brick-width-input');
+        const input = document.getElementById('module-width-input');
         if (input) {
-            input.value = BRICK_WIDTH;
+            input.value = MODULE_WIDTH;
         }
         return;
     }
     
-    BRICK_WIDTH = newValue;
+    MODULE_WIDTH = newValue;
     
     // Recalculate pattern dimensions and regenerate
-    patternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) - GROUT_THICKNESS;
-    patternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS) - GROUT_THICKNESS;
+    patternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) - JOINT_THICKNESS;
+    patternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS) - JOINT_THICKNESS;
     
     randomSeed(RANDOM_SEED);
-    generateBrickPattern();
+    generateModulePattern();
     updateColorPercentages();
     
     // Recalculate canvas size for new pattern dimensions
@@ -1031,29 +1060,29 @@ function updateBrickWidth(value) {
     drawBothPatterns();
     
     // Update tiled pattern dimensions display
-    updateTiledPatternDimensions();
+    updatePatternArrayDimensions();
 }
 
-// Function to update brick height
-function updateBrickHeight(value) {
+// Function to update module height
+function updateModuleHeight(value) {
     const newValue = parseFloat(value);
-    if (isNaN(newValue) || newValue < 0.1 || newValue > 20) {
+    if (isNaN(newValue) || newValue < 0.1) {
         // Invalid input, restore current value
-        const input = document.getElementById('brick-height-input');
+        const input = document.getElementById('module-height-input');
         if (input) {
-            input.value = BRICK_HEIGHT;
+            input.value = MODULE_HEIGHT;
         }
         return;
     }
     
-    BRICK_HEIGHT = newValue;
+    MODULE_HEIGHT = newValue;
     
     // Recalculate pattern dimensions and regenerate
-    patternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) - GROUT_THICKNESS;
-    patternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS) - GROUT_THICKNESS;
+    patternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) - JOINT_THICKNESS;
+    patternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS) - JOINT_THICKNESS;
     
     randomSeed(RANDOM_SEED);
-    generateBrickPattern();
+    generateModulePattern();
     updateColorPercentages();
     
     // Recalculate canvas size for new pattern dimensions
@@ -1061,29 +1090,29 @@ function updateBrickHeight(value) {
     drawBothPatterns();
     
     // Update tiled pattern dimensions display
-    updateTiledPatternDimensions();
+    updatePatternArrayDimensions();
 }
 
-// Function to update grout thickness
-function updateGroutThickness(value) {
+// Function to update joint thickness
+function updateJointThickness(value) {
     const newValue = parseFloat(value);
     if (isNaN(newValue) || newValue < 0 || newValue > 5) {
         // Invalid input, restore current value
-        const input = document.getElementById('grout-thickness-input');
+        const input = document.getElementById('joint-thickness-input');
         if (input) {
-            input.value = GROUT_THICKNESS;
+            input.value = JOINT_THICKNESS;
         }
         return;
     }
     
-    GROUT_THICKNESS = newValue;
+    JOINT_THICKNESS = newValue;
     
     // Recalculate pattern dimensions and regenerate
-    patternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) - GROUT_THICKNESS;
-    patternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS) - GROUT_THICKNESS;
+    patternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) - JOINT_THICKNESS;
+    patternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS) - JOINT_THICKNESS;
     
     randomSeed(RANDOM_SEED);
-    generateBrickPattern();
+    generateModulePattern();
     updateColorPercentages();
     
     // Recalculate canvas size for new pattern dimensions
@@ -1091,34 +1120,36 @@ function updateGroutThickness(value) {
     drawBothPatterns();
 }
 
-// Function to update number of bricks across
-function updateBricksAcross(value) {
+// Function to update number of modules across
+function updateModulesAcross(value) {
     const newValue = parseInt(value);
     if (isNaN(newValue) || newValue < 1 || newValue > 50) {
         // Invalid input, restore current value
-        const input = document.getElementById('bricks-across-input');
+        const input = document.getElementById('modules-across-input');
         if (input) {
-            input.value = NUM_BRICKS_ACROSS;
+            input.value = NUM_MODULES_ACROSS;
         }
         return;
     }
     
-    NUM_BRICKS_ACROSS = newValue;
+    NUM_MODULES_ACROSS = newValue;
     
     // Recalculate pattern dimensions and regenerate
-    patternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) - GROUT_THICKNESS;
-    patternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS) - GROUT_THICKNESS;
+    patternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) - JOINT_THICKNESS;
+    patternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS) - JOINT_THICKNESS;
     
     randomSeed(RANDOM_SEED);
-    generateBrickPattern();
+    generateModulePattern();
     updateColorPercentages();
     
     // Recalculate canvas size for new pattern dimensions
     setupCanvas();
     drawBothPatterns();
     
+    // Update pattern dimensions display
+    updatePatternDimensions();
     // Update tiled pattern dimensions display
-    updateTiledPatternDimensions();
+    updatePatternArrayDimensions();
 }
 
 // Function to update number of courses (must be even)
@@ -1146,33 +1177,98 @@ function updateCourses(value) {
     NUM_COURSES = newValue;
     
     // Recalculate pattern dimensions and regenerate
-    patternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) - GROUT_THICKNESS;
-    patternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS) - GROUT_THICKNESS;
+    patternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) - JOINT_THICKNESS;
+    patternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS) - JOINT_THICKNESS;
     
     randomSeed(RANDOM_SEED);
-    generateBrickPattern();
+    generateModulePattern();
     updateColorPercentages();
     
     // Recalculate canvas size for new pattern dimensions
     setupCanvas();
     drawBothPatterns();
     
+    // Update pattern dimensions display
+    updatePatternDimensions();
     // Update tiled pattern dimensions display
-    updateTiledPatternDimensions();
+    updatePatternArrayDimensions();
 }
 
-// Function to update offset percentage
-function updateOffsetPercentage(value) {
-    COURSING_OFFSET_PERCENTAGE = parseInt(value);
-    const offsetDisplay = document.getElementById('offset-display');
-    if (offsetDisplay) {
-        offsetDisplay.textContent = COURSING_OFFSET_PERCENTAGE + '%';
+// Function to update module positions when offset changes, preserving colors
+function updateModulePositionsForOffset() {
+    // Convert offset percentage to actual offset value (0-1)
+    const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
+    
+    // Update positions for each module, preserving colors
+    let moduleIndex = 0;
+    for (let course = 0; course < NUM_COURSES; course++) {
+        const isOffset = course % 2 !== 0 && COURSING_OFFSET > 0;
+        const offset = isOffset ? COURSING_OFFSET * MODULE_WIDTH : 0;
+        
+        // Update exactly NUM_MODULES_ACROSS modules per course
+        for (let module = 0; module < NUM_MODULES_ACROSS; module++) {
+            if (moduleIndex >= moduleData.length) break;
+            
+            // Store the unwrapped position (for jagged edges in base pattern view)
+            const xUnwrapped = (module * (MODULE_WIDTH + JOINT_THICKNESS)) + offset;
+            
+            // Calculate wrapped position (for seamless tiling)
+            let xWrapped = xUnwrapped;
+            if (xWrapped + MODULE_WIDTH > patternWidth + 0.01) {
+                xWrapped = xWrapped - patternWidth - JOINT_THICKNESS;
+            }
+            
+            // Update only the positions, preserve color and colorIndex
+            moduleData[moduleIndex].x = xUnwrapped;
+            moduleData[moduleIndex].xWrapped = xWrapped;
+            // y position doesn't change, color and colorIndex are preserved
+            moduleIndex++;
+        }
+    }
+}
+
+// Function to update offset percentage from slider
+function updateOffsetPercentageFromSlider(value) {
+    const newPercentage = parseFloat(value);
+    if (isNaN(newPercentage) || newPercentage < 0 || newPercentage > 100) {
+        return;
     }
     
-    // Regenerate pattern with new offset
-    randomSeed(RANDOM_SEED);
-    generateBrickPattern();
-    updateColorPercentages();
+    COURSING_OFFSET_PERCENTAGE = newPercentage;
+    
+    // Update the input field (only if it doesn't have focus to avoid interrupting user editing)
+    const offsetInput = document.getElementById('offset-input');
+    if (offsetInput && document.activeElement !== offsetInput) {
+        offsetInput.value = newPercentage.toFixed(1);
+    }
+    
+    // Update only the x positions, preserving existing colors
+    updateModulePositionsForOffset();
+    drawBothPatterns();
+}
+
+// Function to update offset percentage from input field
+function updateOffsetPercentageFromInput(value) {
+    const newPercentage = parseFloat(value);
+    if (isNaN(newPercentage) || newPercentage < 0 || newPercentage > 100) {
+        // Invalid input, restore current value
+        const offsetInput = document.getElementById('offset-input');
+        if (offsetInput) {
+            offsetInput.value = COURSING_OFFSET_PERCENTAGE.toFixed(1);
+        }
+        return;
+    }
+    
+    COURSING_OFFSET_PERCENTAGE = newPercentage;
+    
+    // Update the slider
+    const offsetSlider = document.getElementById('offset-slider');
+    if (offsetSlider) {
+        offsetSlider.value = newPercentage;
+    }
+    
+    // Update only the x positions, preserving existing colors
+    updateModulePositionsForOffset();
     drawBothPatterns();
 }
 
@@ -1191,7 +1287,7 @@ function updateTilesHorizontal(value) {
     TILES_HORIZONTAL = newValue;
     
     // Update total width display
-    updateTiledPatternDimensions();
+    updatePatternArrayDimensions();
     
     // Recalculate canvas size and redraw
     setupCanvas();
@@ -1213,7 +1309,7 @@ function updateTilesVertical(value) {
     TILES_VERTICAL = newValue;
     
     // Update total height display
-    updateTiledPatternDimensions();
+    updatePatternArrayDimensions();
     
     // Recalculate canvas size and redraw
     setupCanvas();
@@ -1230,9 +1326,9 @@ function updateColorTable() {
     const tableBody = document.getElementById('color-table-body');
     if (!tableBody) return;
     
-    const brickColors = [
-        BRICK_COLOR_1, BRICK_COLOR_2, BRICK_COLOR_3, BRICK_COLOR_4, BRICK_COLOR_5,
-        BRICK_COLOR_6, BRICK_COLOR_7, BRICK_COLOR_8, BRICK_COLOR_9
+    const moduleColors = [
+        MODULE_COLOR_1, MODULE_COLOR_2, MODULE_COLOR_3, MODULE_COLOR_4, MODULE_COLOR_5,
+        MODULE_COLOR_6, MODULE_COLOR_7, MODULE_COLOR_8, MODULE_COLOR_9
     ];
     
     tableBody.innerHTML = '';
@@ -1243,12 +1339,12 @@ function updateColorTable() {
         const colorNum = i + 1;
         
         // Convert RGB array to hex string for color input
-        const rgb = brickColors[i];
+        const rgb = moduleColors[i];
         const hexColor = rgbToHex(rgb[0], rgb[1], rgb[2]);
         
         row.innerHTML = `
             <td>${colorNum}</td>
-            <td><input type="color" id="color-input-${i}" value="${hexColor}" onchange="updateBrickColor(${i}, this.value)"></td>
+            <td><input type="color" id="color-input-${i}" value="${hexColor}" onchange="updateModuleColor(${i}, this.value)"></td>
             <td><input type="number" id="percentage-input-${i}" class="percentage-input" min="0" max="100" step="0.1" value="0.0" onchange="updatePercentageFromInput(${i}, this.value)" onblur="updatePercentageFromInput(${i}, this.value)"></td>
         `;
         
@@ -1277,34 +1373,34 @@ function hexToRgb(hex) {
     ] : null;
 }
 
-// Update a brick color from the UI
-function updateBrickColor(colorIndex, hexValue) {
+// Update a module color from the UI
+function updateModuleColor(colorIndex, hexValue) {
     const rgb = hexToRgb(hexValue);
     if (!rgb) return;
     
     // Update the color constant
     const colorVars = [
-        'BRICK_COLOR_1', 'BRICK_COLOR_2', 'BRICK_COLOR_3', 'BRICK_COLOR_4', 'BRICK_COLOR_5',
-        'BRICK_COLOR_6', 'BRICK_COLOR_7', 'BRICK_COLOR_8', 'BRICK_COLOR_9'
+        'MODULE_COLOR_1', 'MODULE_COLOR_2', 'MODULE_COLOR_3', 'MODULE_COLOR_4', 'MODULE_COLOR_5',
+        'MODULE_COLOR_6', 'MODULE_COLOR_7', 'MODULE_COLOR_8', 'MODULE_COLOR_9'
     ];
     
     // Update the global color variable
     switch(colorIndex) {
-        case 0: BRICK_COLOR_1 = rgb; break;
-        case 1: BRICK_COLOR_2 = rgb; break;
-        case 2: BRICK_COLOR_3 = rgb; break;
-        case 3: BRICK_COLOR_4 = rgb; break;
-        case 4: BRICK_COLOR_5 = rgb; break;
-        case 5: BRICK_COLOR_6 = rgb; break;
-        case 6: BRICK_COLOR_7 = rgb; break;
-        case 7: BRICK_COLOR_8 = rgb; break;
-        case 8: BRICK_COLOR_9 = rgb; break;
+        case 0: MODULE_COLOR_1 = rgb; break;
+        case 1: MODULE_COLOR_2 = rgb; break;
+        case 2: MODULE_COLOR_3 = rgb; break;
+        case 3: MODULE_COLOR_4 = rgb; break;
+        case 4: MODULE_COLOR_5 = rgb; break;
+        case 5: MODULE_COLOR_6 = rgb; break;
+        case 6: MODULE_COLOR_7 = rgb; break;
+        case 7: MODULE_COLOR_8 = rgb; break;
+        case 8: MODULE_COLOR_9 = rgb; break;
     }
     
-    // Update all bricks with this color index
-    for (let brick of brickData) {
-        if (brick.colorIndex === colorIndex) {
-            brick.color = rgb;
+    // Update all modules with this color index
+    for (let module of moduleData) {
+        if (module.colorIndex === colorIndex) {
+            module.color = rgb;
         }
     }
     
@@ -1315,54 +1411,54 @@ function updateBrickColor(colorIndex, hexValue) {
     drawBothPatterns();
 }
 
-// Calculate percentages from brickData and update the percentage variables
+// Calculate percentages from moduleData and update the percentage variables
 // This is used when importing to ensure percentages match the actual pattern
-function calculatePercentagesFromBrickData() {
-    if (!brickData || brickData.length === 0) return;
+function calculatePercentagesFromModuleData() {
+    if (!moduleData || moduleData.length === 0) return;
     
-    // Count bricks of each color by colorIndex
+    // Count modules of each color by colorIndex
     const colorCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    for (let brick of brickData) {
-        if (brick.colorIndex >= 0 && brick.colorIndex < 9) {
-            colorCounts[brick.colorIndex]++;
+    for (let module of moduleData) {
+        if (module.colorIndex >= 0 && module.colorIndex < 9) {
+            colorCounts[module.colorIndex]++;
         }
     }
     
     // Calculate percentages
-    const totalBricks = brickData.length;
+    const totalModules = moduleData.length;
     
     // Update the percentage variables (not just the UI)
-    if (totalBricks > 0) {
-        BRICK_PERCENTAGE_1 = (colorCounts[0] / totalBricks) * 100;
-        BRICK_PERCENTAGE_2 = (colorCounts[1] / totalBricks) * 100;
-        BRICK_PERCENTAGE_3 = (colorCounts[2] / totalBricks) * 100;
-        BRICK_PERCENTAGE_4 = (colorCounts[3] / totalBricks) * 100;
-        BRICK_PERCENTAGE_5 = (colorCounts[4] / totalBricks) * 100;
-        BRICK_PERCENTAGE_6 = (colorCounts[5] / totalBricks) * 100;
-        BRICK_PERCENTAGE_7 = (colorCounts[6] / totalBricks) * 100;
-        BRICK_PERCENTAGE_8 = (colorCounts[7] / totalBricks) * 100;
-        BRICK_PERCENTAGE_9 = (colorCounts[8] / totalBricks) * 100;
+    if (totalModules > 0) {
+        MODULE_PERCENTAGE_1 = (colorCounts[0] / totalModules) * 100;
+        MODULE_PERCENTAGE_2 = (colorCounts[1] / totalModules) * 100;
+        MODULE_PERCENTAGE_3 = (colorCounts[2] / totalModules) * 100;
+        MODULE_PERCENTAGE_4 = (colorCounts[3] / totalModules) * 100;
+        MODULE_PERCENTAGE_5 = (colorCounts[4] / totalModules) * 100;
+        MODULE_PERCENTAGE_6 = (colorCounts[5] / totalModules) * 100;
+        MODULE_PERCENTAGE_7 = (colorCounts[6] / totalModules) * 100;
+        MODULE_PERCENTAGE_8 = (colorCounts[7] / totalModules) * 100;
+        MODULE_PERCENTAGE_9 = (colorCounts[8] / totalModules) * 100;
     }
 }
 
-// Calculate and update color percentages based on actual brick data
+// Calculate and update color percentages based on actual module data
 function updateColorPercentages() {
-    if (!brickData || brickData.length === 0) return;
+    if (!moduleData || moduleData.length === 0) return;
     
-    // Count bricks of each color
+    // Count modules of each color
     const colorCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    for (let brick of brickData) {
-        if (brick.colorIndex >= 0 && brick.colorIndex < 9) {
-            colorCounts[brick.colorIndex]++;
+    for (let module of moduleData) {
+        if (module.colorIndex >= 0 && module.colorIndex < 9) {
+            colorCounts[module.colorIndex]++;
         }
     }
     
     // Calculate percentages
-    const totalBricks = brickData.length;
+    const totalModules = moduleData.length;
     
     // Update percentages for all 9 colors
     for (let colorIndex = 0; colorIndex < 9; colorIndex++) {
-        const percentage = totalBricks > 0 ? (colorCounts[colorIndex] / totalBricks) * 100 : 0;
+        const percentage = totalModules > 0 ? (colorCounts[colorIndex] / totalModules) * 100 : 0;
         const percentageInput = document.getElementById(`percentage-input-${colorIndex}`);
         if (percentageInput) {
             // Only update if the input doesn't have focus (to avoid interrupting user editing)
@@ -1386,20 +1482,20 @@ function updatePercentageFromInput(colorIndex, value) {
     const currentPercentages = {};
     let totalPercentage = 0;
     
-    // Get current actual percentages from brick data
+    // Get current actual percentages from module data
     const colorCounts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    for (let brick of brickData) {
-        if (brick.colorIndex >= 0 && brick.colorIndex < 9) {
-            colorCounts[brick.colorIndex]++;
+    for (let module of moduleData) {
+        if (module.colorIndex >= 0 && module.colorIndex < 9) {
+            colorCounts[module.colorIndex]++;
         }
     }
-    const totalBricks = brickData.length;
+    const totalModules = moduleData.length;
     
     for (let idx = 0; idx < 9; idx++) {
         if (idx === colorIndex) {
             currentPercentages[idx] = newPercentage;
         } else {
-            const actualPercentage = totalBricks > 0 ? (colorCounts[idx] / totalBricks) * 100 : 0;
+            const actualPercentage = totalModules > 0 ? (colorCounts[idx] / totalModules) * 100 : 0;
             currentPercentages[idx] = actualPercentage;
         }
         totalPercentage += currentPercentages[idx];
@@ -1416,21 +1512,21 @@ function updatePercentageFromInput(colorIndex, value) {
     // Update the percentage variables
     for (let idx = 0; idx < 9; idx++) {
         switch(idx) {
-            case 0: BRICK_PERCENTAGE_1 = currentPercentages[idx]; break;
-            case 1: BRICK_PERCENTAGE_2 = currentPercentages[idx]; break;
-            case 2: BRICK_PERCENTAGE_3 = currentPercentages[idx]; break;
-            case 3: BRICK_PERCENTAGE_4 = currentPercentages[idx]; break;
-            case 4: BRICK_PERCENTAGE_5 = currentPercentages[idx]; break;
-            case 5: BRICK_PERCENTAGE_6 = currentPercentages[idx]; break;
-            case 6: BRICK_PERCENTAGE_7 = currentPercentages[idx]; break;
-            case 7: BRICK_PERCENTAGE_8 = currentPercentages[idx]; break;
-            case 8: BRICK_PERCENTAGE_9 = currentPercentages[idx]; break;
+            case 0: MODULE_PERCENTAGE_1 = currentPercentages[idx]; break;
+            case 1: MODULE_PERCENTAGE_2 = currentPercentages[idx]; break;
+            case 2: MODULE_PERCENTAGE_3 = currentPercentages[idx]; break;
+            case 3: MODULE_PERCENTAGE_4 = currentPercentages[idx]; break;
+            case 4: MODULE_PERCENTAGE_5 = currentPercentages[idx]; break;
+            case 5: MODULE_PERCENTAGE_6 = currentPercentages[idx]; break;
+            case 6: MODULE_PERCENTAGE_7 = currentPercentages[idx]; break;
+            case 7: MODULE_PERCENTAGE_8 = currentPercentages[idx]; break;
+            case 8: MODULE_PERCENTAGE_9 = currentPercentages[idx]; break;
         }
     }
     
     // Regenerate pattern with new percentages
     randomSeed(RANDOM_SEED);
-    generateBrickPattern();
+    generateModulePattern();
     
     // Update all percentage inputs to show new actual percentages
     updateColorPercentages();
@@ -1449,43 +1545,43 @@ function addColor() {
             
             // Set a default percentage (distribute evenly)
             const brickPercentages = [
-                BRICK_PERCENTAGE_1, BRICK_PERCENTAGE_2, BRICK_PERCENTAGE_3, BRICK_PERCENTAGE_4,
-                BRICK_PERCENTAGE_5, BRICK_PERCENTAGE_6, BRICK_PERCENTAGE_7, BRICK_PERCENTAGE_8,
-                BRICK_PERCENTAGE_9
+                MODULE_PERCENTAGE_1, MODULE_PERCENTAGE_2, MODULE_PERCENTAGE_3, MODULE_PERCENTAGE_4,
+                MODULE_PERCENTAGE_5, MODULE_PERCENTAGE_6, MODULE_PERCENTAGE_7, MODULE_PERCENTAGE_8,
+                MODULE_PERCENTAGE_9
             ];
             
             // Update the percentage for the new color
             switch(i) {
-                case 0: BRICK_PERCENTAGE_1 = 100 / activeColorIndices.length; break;
-                case 1: BRICK_PERCENTAGE_2 = 100 / activeColorIndices.length; break;
-                case 2: BRICK_PERCENTAGE_3 = 100 / activeColorIndices.length; break;
-                case 3: BRICK_PERCENTAGE_4 = 100 / activeColorIndices.length; break;
-                case 4: BRICK_PERCENTAGE_5 = 100 / activeColorIndices.length; break;
-                case 5: BRICK_PERCENTAGE_6 = 100 / activeColorIndices.length; break;
-                case 6: BRICK_PERCENTAGE_7 = 100 / activeColorIndices.length; break;
-                case 7: BRICK_PERCENTAGE_8 = 100 / activeColorIndices.length; break;
-                case 8: BRICK_PERCENTAGE_9 = 100 / activeColorIndices.length; break;
+                case 0: MODULE_PERCENTAGE_1 = 100 / activeColorIndices.length; break;
+                case 1: MODULE_PERCENTAGE_2 = 100 / activeColorIndices.length; break;
+                case 2: MODULE_PERCENTAGE_3 = 100 / activeColorIndices.length; break;
+                case 3: MODULE_PERCENTAGE_4 = 100 / activeColorIndices.length; break;
+                case 4: MODULE_PERCENTAGE_5 = 100 / activeColorIndices.length; break;
+                case 5: MODULE_PERCENTAGE_6 = 100 / activeColorIndices.length; break;
+                case 6: MODULE_PERCENTAGE_7 = 100 / activeColorIndices.length; break;
+                case 7: MODULE_PERCENTAGE_8 = 100 / activeColorIndices.length; break;
+                case 8: MODULE_PERCENTAGE_9 = 100 / activeColorIndices.length; break;
             }
             
             // Redistribute percentages evenly across all active colors
             const equalPercentage = 100 / activeColorIndices.length;
             for (let idx of activeColorIndices) {
                 switch(idx) {
-                    case 0: BRICK_PERCENTAGE_1 = equalPercentage; break;
-                    case 1: BRICK_PERCENTAGE_2 = equalPercentage; break;
-                    case 2: BRICK_PERCENTAGE_3 = equalPercentage; break;
-                    case 3: BRICK_PERCENTAGE_4 = equalPercentage; break;
-                    case 4: BRICK_PERCENTAGE_5 = equalPercentage; break;
-                    case 5: BRICK_PERCENTAGE_6 = equalPercentage; break;
-                    case 6: BRICK_PERCENTAGE_7 = equalPercentage; break;
-                    case 7: BRICK_PERCENTAGE_8 = equalPercentage; break;
-                    case 8: BRICK_PERCENTAGE_9 = equalPercentage; break;
+                    case 0: MODULE_PERCENTAGE_1 = equalPercentage; break;
+                    case 1: MODULE_PERCENTAGE_2 = equalPercentage; break;
+                    case 2: MODULE_PERCENTAGE_3 = equalPercentage; break;
+                    case 3: MODULE_PERCENTAGE_4 = equalPercentage; break;
+                    case 4: MODULE_PERCENTAGE_5 = equalPercentage; break;
+                    case 5: MODULE_PERCENTAGE_6 = equalPercentage; break;
+                    case 6: MODULE_PERCENTAGE_7 = equalPercentage; break;
+                    case 7: MODULE_PERCENTAGE_8 = equalPercentage; break;
+                    case 8: MODULE_PERCENTAGE_9 = equalPercentage; break;
                 }
             }
             
             // Regenerate pattern with new color
             randomSeed(RANDOM_SEED);
-            generateBrickPattern();
+            generateModulePattern();
             
             // Update UI
             updateColorTable();
@@ -1504,16 +1600,16 @@ function removeColor(colorIndex) {
     const remainingColors = activeColorIndices.filter(idx => idx !== colorIndex);
     const convertToColor = remainingColors[0];
     
-    // Convert all bricks of this color to the first remaining color
-    const brickColors = [
-        BRICK_COLOR_1, BRICK_COLOR_2, BRICK_COLOR_3, BRICK_COLOR_4, BRICK_COLOR_5,
-        BRICK_COLOR_6, BRICK_COLOR_7, BRICK_COLOR_8, BRICK_COLOR_9
+    // Convert all modules of this color to the first remaining color
+    const moduleColors = [
+        MODULE_COLOR_1, MODULE_COLOR_2, MODULE_COLOR_3, MODULE_COLOR_4, MODULE_COLOR_5,
+        MODULE_COLOR_6, MODULE_COLOR_7, MODULE_COLOR_8, MODULE_COLOR_9
     ];
     
-    for (let brick of brickData) {
-        if (brick.colorIndex === colorIndex) {
-            brick.colorIndex = convertToColor;
-            brick.color = brickColors[convertToColor];
+    for (let module of moduleData) {
+        if (module.colorIndex === colorIndex) {
+            module.colorIndex = convertToColor;
+            module.color = moduleColors[convertToColor];
         }
     }
     
@@ -1522,30 +1618,30 @@ function removeColor(colorIndex) {
     
     // Set percentage to 0 for removed color
     switch(colorIndex) {
-        case 0: BRICK_PERCENTAGE_1 = 0; break;
-        case 1: BRICK_PERCENTAGE_2 = 0; break;
-        case 2: BRICK_PERCENTAGE_3 = 0; break;
-        case 3: BRICK_PERCENTAGE_4 = 0; break;
-        case 4: BRICK_PERCENTAGE_5 = 0; break;
-        case 5: BRICK_PERCENTAGE_6 = 0; break;
-        case 6: BRICK_PERCENTAGE_7 = 0; break;
-        case 7: BRICK_PERCENTAGE_8 = 0; break;
-        case 8: BRICK_PERCENTAGE_9 = 0; break;
+        case 0: MODULE_PERCENTAGE_1 = 0; break;
+        case 1: MODULE_PERCENTAGE_2 = 0; break;
+        case 2: MODULE_PERCENTAGE_3 = 0; break;
+        case 3: MODULE_PERCENTAGE_4 = 0; break;
+        case 4: MODULE_PERCENTAGE_5 = 0; break;
+        case 5: MODULE_PERCENTAGE_6 = 0; break;
+        case 6: MODULE_PERCENTAGE_7 = 0; break;
+        case 7: MODULE_PERCENTAGE_8 = 0; break;
+        case 8: MODULE_PERCENTAGE_9 = 0; break;
     }
     
     // Redistribute percentages evenly across remaining active colors
     const equalPercentage = 100 / activeColorIndices.length;
     for (let idx of activeColorIndices) {
         switch(idx) {
-            case 0: BRICK_PERCENTAGE_1 = equalPercentage; break;
-            case 1: BRICK_PERCENTAGE_2 = equalPercentage; break;
-            case 2: BRICK_PERCENTAGE_3 = equalPercentage; break;
-            case 3: BRICK_PERCENTAGE_4 = equalPercentage; break;
-            case 4: BRICK_PERCENTAGE_5 = equalPercentage; break;
-            case 5: BRICK_PERCENTAGE_6 = equalPercentage; break;
-            case 6: BRICK_PERCENTAGE_7 = equalPercentage; break;
-            case 7: BRICK_PERCENTAGE_8 = equalPercentage; break;
-            case 8: BRICK_PERCENTAGE_9 = equalPercentage; break;
+            case 0: MODULE_PERCENTAGE_1 = equalPercentage; break;
+            case 1: MODULE_PERCENTAGE_2 = equalPercentage; break;
+            case 2: MODULE_PERCENTAGE_3 = equalPercentage; break;
+            case 3: MODULE_PERCENTAGE_4 = equalPercentage; break;
+            case 4: MODULE_PERCENTAGE_5 = equalPercentage; break;
+            case 5: MODULE_PERCENTAGE_6 = equalPercentage; break;
+            case 6: MODULE_PERCENTAGE_7 = equalPercentage; break;
+            case 7: MODULE_PERCENTAGE_8 = equalPercentage; break;
+            case 8: MODULE_PERCENTAGE_9 = equalPercentage; break;
         }
     }
     
@@ -1557,28 +1653,21 @@ function removeColor(colorIndex) {
 
 // Get list of available color indices (colors with non-zero percentages)
 function getAvailableColorIndices() {
-    const brickPercentages = [
-        BRICK_PERCENTAGE_1, BRICK_PERCENTAGE_2, BRICK_PERCENTAGE_3, BRICK_PERCENTAGE_4,
-        BRICK_PERCENTAGE_5, BRICK_PERCENTAGE_6, BRICK_PERCENTAGE_7, BRICK_PERCENTAGE_8,
-        BRICK_PERCENTAGE_9
-    ];
-    
+    // Return all colors 0-8 regardless of percentage
     const available = [];
     for (let i = 0; i < 9; i++) {
-        if (brickPercentages[i] > 0) {
-            available.push(i);
-        }
+        available.push(i);
     }
     return available;
 }
 
-// Cycle a brick to the next available color
-function cycleBrickColor(brickIndex) {
-    if (brickIndex < 0 || brickIndex >= brickData.length) {
+// Cycle a module to the next available color
+function cycleModuleColor(moduleIndex) {
+    if (moduleIndex < 0 || moduleIndex >= moduleData.length) {
         return;
     }
     
-    const brick = brickData[brickIndex];
+    const module = moduleData[moduleIndex];
     const availableColors = getAvailableColorIndices();
     
     if (availableColors.length === 0) {
@@ -1586,7 +1675,7 @@ function cycleBrickColor(brickIndex) {
     }
     
     // Find current color index in available colors list
-    let currentIndexInList = availableColors.indexOf(brick.colorIndex);
+    let currentIndexInList = availableColors.indexOf(module.colorIndex);
     
     // If current color is not in available list (shouldn't happen, but handle it), start from first
     if (currentIndexInList === -1) {
@@ -1597,13 +1686,13 @@ function cycleBrickColor(brickIndex) {
     const nextIndexInList = (currentIndexInList + 1) % availableColors.length;
     const nextColorIndex = availableColors[nextIndexInList];
     
-    // Set the brick to the new color
-    setBrickColor(brickIndex, nextColorIndex);
+    // Set the module to the new color
+    setModuleColor(moduleIndex, nextColorIndex);
 }
 
-// Set a brick to a specific color index (0-8)
-function setBrickColor(brickIndex, colorIndex) {
-    if (brickIndex < 0 || brickIndex >= brickData.length) {
+// Set a module to a specific color index (0-8)
+function setModuleColor(moduleIndex, colorIndex) {
+    if (moduleIndex < 0 || moduleIndex >= moduleData.length) {
         return;
     }
     
@@ -1611,50 +1700,39 @@ function setBrickColor(brickIndex, colorIndex) {
         return;
     }
     
-    // Check if this color has a non-zero percentage (for cycling purposes)
-    const brickPercentages = [
-        BRICK_PERCENTAGE_1, BRICK_PERCENTAGE_2, BRICK_PERCENTAGE_3, BRICK_PERCENTAGE_4,
-        BRICK_PERCENTAGE_5, BRICK_PERCENTAGE_6, BRICK_PERCENTAGE_7, BRICK_PERCENTAGE_8,
-        BRICK_PERCENTAGE_9
-    ];
-    
-    if (brickPercentages[colorIndex] === 0) {
-        return; // Don't allow setting to colors with 0% percentage
-    }
-    
-    const brick = brickData[brickIndex];
+    const module = moduleData[moduleIndex];
     
     // Get the color array for the new color index
-    const brickColors = [
-        BRICK_COLOR_1, BRICK_COLOR_2, BRICK_COLOR_3, BRICK_COLOR_4, BRICK_COLOR_5,
-        BRICK_COLOR_6, BRICK_COLOR_7, BRICK_COLOR_8, BRICK_COLOR_9
+    const moduleColors = [
+        MODULE_COLOR_1, MODULE_COLOR_2, MODULE_COLOR_3, MODULE_COLOR_4, MODULE_COLOR_5,
+        MODULE_COLOR_6, MODULE_COLOR_7, MODULE_COLOR_8, MODULE_COLOR_9
     ];
     
-    // Update the brick
-    brick.color = brickColors[colorIndex];
-    brick.colorIndex = colorIndex;
+    // Update the module
+    module.color = moduleColors[colorIndex];
+    module.colorIndex = colorIndex;
     
     // Update the color input in the UI to reflect the current color
-    const hexColor = rgbToHex(brick.color[0], brick.color[1], brick.color[2]);
+    const hexColor = rgbToHex(module.color[0], module.color[1], module.color[2]);
     const colorInput = document.getElementById(`color-input-${colorIndex}`);
     if (colorInput) {
         colorInput.value = hexColor;
     }
 }
 
-// Get the brick index under the mouse cursor (in single pattern or tiled pattern area), or -1 if none
-function getBrickUnderMouse() {
+// Get the module index under the mouse cursor (in base pattern or pattern array area), or -1 if none
+function getModuleUnderMouse() {
     const size = calculateCanvasSize();
     
     // First check single pattern area
-    if (SHOW_SINGLE_PATTERN) {
+    if (SHOW_BASE_PATTERN) {
         const SINGLE_PATTERN_PADDING = 20;
         const containerWidth = 500; // Full container width
         // Check if mouse is within single pattern area
         if (mouseX >= 0 && mouseX <= containerWidth && mouseY >= 0 && mouseY <= size.height) {
             // Calculate scale factor for single pattern
             const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-            const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+            const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
             const baseWidth = (patternWidth + maxExtension) * SCALE;
             const singlePatternScale = SCALE * (size.singleWidth / baseWidth);
             
@@ -1672,15 +1750,15 @@ function getBrickUnderMouse() {
             const patternX = (mouseX - offsetX) / singlePatternScale;
             const patternY = (mouseY - offsetY) / singlePatternScale;
             
-            // Find which brick the mouse is over
-            for (let i = 0; i < brickData.length; i++) {
-                const brick = brickData[i];
-                const brickX = brick.x; // Use unwrapped position for single pattern
-                const brickY = brick.y;
+            // Find which module the mouse is over
+            for (let i = 0; i < moduleData.length; i++) {
+                const module = moduleData[i];
+                const moduleX = module.x; // Use unwrapped position for base pattern
+                const moduleY = module.y;
                 
-                // Check if mouse is within this brick's bounds
-                if (patternX >= brickX && patternX <= brickX + BRICK_WIDTH &&
-                    patternY >= brickY && patternY <= brickY + BRICK_HEIGHT) {
+                // Check if mouse is within this module's bounds
+                if (patternX >= moduleX && patternX <= moduleX + MODULE_WIDTH &&
+                    patternY >= moduleY && patternY <= moduleY + MODULE_HEIGHT) {
                     return i;
                 }
             }
@@ -1690,17 +1768,17 @@ function getBrickUnderMouse() {
     // Then check tiled pattern area - use a simpler approach
     // Since the tiled pattern is just repeated copies, we can find which tile
     // and then use the same coordinate system as the single pattern
-    if (SHOW_TILED_PATTERN) {
+    if (SHOW_PATTERN_ARRAY) {
         // Check if mouse is within tiled pattern area
-        const singlePatternContainerWidth = SHOW_SINGLE_PATTERN ? 500 : 0;
+        const singlePatternContainerWidth = SHOW_BASE_PATTERN ? 500 : 0;
         const tiledStartX = singlePatternContainerWidth;
-        const fullTiledWidth = window.innerWidth - 300 - (SHOW_SINGLE_PATTERN ? 500 : 0);
+        const fullTiledWidth = window.innerWidth - 300 - (SHOW_BASE_PATTERN ? 500 : 0);
         if (mouseX >= tiledStartX && mouseX <= tiledStartX + fullTiledWidth && 
             mouseY >= 0 && mouseY <= size.height) {
             
-            // Calculate scale factor for tiled pattern (same as in drawTiledPatternWithTransform)
-            const baseTiledWidth = (patternWidth + GROUT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - GROUT_THICKNESS * TILE_SCALE;
-            const baseTiledHeight = (patternHeight + GROUT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - GROUT_THICKNESS * TILE_SCALE;
+            // Calculate scale factor for tiled pattern (same as in drawPatternArrayWithTransform)
+            const baseTiledWidth = (patternWidth + JOINT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - JOINT_THICKNESS * TILE_SCALE;
+            const baseTiledHeight = (patternHeight + JOINT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - JOINT_THICKNESS * TILE_SCALE;
             const tiledPatternScale = TILE_SCALE * (size.tiledWidth / baseTiledWidth);
             
             // Get vertical offset (centering)
@@ -1716,12 +1794,12 @@ function getBrickUnderMouse() {
             // 3. Reverse offset (already done above)
             
             // Convert to world coordinates
-            const worldX = (mouseXRelative / tiledPatternZoom) - tiledPatternPanX;
-            const worldY = (mouseYRelative / tiledPatternZoom) - tiledPatternPanY;
+            const worldX = (mouseXRelative / patternArrayZoom) - patternArrayPanX;
+            const worldY = (mouseYRelative / patternArrayZoom) - patternArrayPanY;
             
             // Find which tile the mouse is over
-            const tileWidth = (patternWidth + GROUT_THICKNESS) * tiledPatternScale;
-            const tileHeight = (patternHeight + GROUT_THICKNESS) * tiledPatternScale;
+            const tileWidth = (patternWidth + JOINT_THICKNESS) * tiledPatternScale;
+            const tileHeight = (patternHeight + JOINT_THICKNESS) * tiledPatternScale;
             
             const tileX = Math.floor(worldX / tileWidth);
             const tileY = Math.floor(worldY / tileHeight);
@@ -1743,38 +1821,38 @@ function getBrickUnderMouse() {
                 // Wrap X coordinate to pattern dimensions (for seamless tiling)
                 let wrappedX = patternX;
                 if (wrappedX < 0) {
-                    wrappedX = wrappedX % (patternWidth + GROUT_THICKNESS);
-                    if (wrappedX < 0) wrappedX += patternWidth + GROUT_THICKNESS;
-                } else if (wrappedX >= patternWidth + GROUT_THICKNESS) {
-                    wrappedX = wrappedX % (patternWidth + GROUT_THICKNESS);
+                    wrappedX = wrappedX % (patternWidth + JOINT_THICKNESS);
+                    if (wrappedX < 0) wrappedX += patternWidth + JOINT_THICKNESS;
+                } else if (wrappedX >= patternWidth + JOINT_THICKNESS) {
+                    wrappedX = wrappedX % (patternWidth + JOINT_THICKNESS);
                 }
                 
-                // Find which brick the mouse is over (using wrapped positions)
-                for (let i = 0; i < brickData.length; i++) {
-                    const brick = brickData[i];
-                    const brickX = brick.xWrapped; // Use wrapped position for tiled pattern
-                    const brickY = brick.y;
+                // Find which module the mouse is over (using wrapped positions)
+                for (let i = 0; i < moduleData.length; i++) {
+                    const module = moduleData[i];
+                    const moduleX = module.xWrapped; // Use wrapped position for pattern array
+                    const moduleY = module.y;
                     
-                    // Check if mouse is within this brick's bounds
-                    if (wrappedX >= brickX && wrappedX < brickX + BRICK_WIDTH &&
-                        patternY >= brickY && patternY < brickY + BRICK_HEIGHT) {
+                    // Check if mouse is within this module's bounds
+                    if (wrappedX >= moduleX && wrappedX < moduleX + MODULE_WIDTH &&
+                        patternY >= moduleY && patternY < moduleY + MODULE_HEIGHT) {
                         return i;
                     }
                     
-                    // Also check wrapped positions (bricks that wrap around tile boundaries)
-                    if (brickX < 0) {
-                        // Brick wraps from end to beginning
-                        const wrappedBrickX = brickX + patternWidth + GROUT_THICKNESS;
-                        if (wrappedX >= wrappedBrickX && wrappedX < wrappedBrickX + BRICK_WIDTH &&
-                            patternY >= brickY && patternY < brickY + BRICK_HEIGHT) {
+                    // Also check wrapped positions (modules that wrap around tile boundaries)
+                    if (moduleX < 0) {
+                        // Module wraps from end to beginning
+                        const wrappedModuleX = moduleX + patternWidth + JOINT_THICKNESS;
+                        if (wrappedX >= wrappedModuleX && wrappedX < wrappedModuleX + MODULE_WIDTH &&
+                            patternY >= moduleY && patternY < moduleY + MODULE_HEIGHT) {
                             return i;
                         }
                     }
-                    if (brickX + BRICK_WIDTH > patternWidth + 0.01) {
-                        // Brick wraps from beginning to end
-                        const wrappedBrickX = brickX - patternWidth - GROUT_THICKNESS;
-                        if (wrappedX >= wrappedBrickX && wrappedX < wrappedBrickX + BRICK_WIDTH &&
-                            patternY >= brickY && patternY < brickY + BRICK_HEIGHT) {
+                    if (moduleX + MODULE_WIDTH > patternWidth + 0.01) {
+                        // Module wraps from beginning to end
+                        const wrappedModuleX = moduleX - patternWidth - JOINT_THICKNESS;
+                        if (wrappedX >= wrappedModuleX && wrappedX < wrappedModuleX + MODULE_WIDTH &&
+                            patternY >= moduleY && patternY < moduleY + MODULE_HEIGHT) {
                             return i;
                         }
                     }
@@ -1783,11 +1861,11 @@ function getBrickUnderMouse() {
         }
     }
     
-    return -1; // No brick under mouse
+    return -1; // No module under mouse
 }
 
 // Export functions
-function exportSinglePattern(format) {
+function exportBasePattern(format) {
     if (format === 'jpg') {
         // Create a temporary canvas for the single pattern
         const size = calculateCanvasSize();
@@ -1798,12 +1876,12 @@ function exportSinglePattern(format) {
         const tempCanvas = createGraphics(exportWidth, exportHeight);
         
         // Draw single pattern to temp canvas
-        tempCanvas.background(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+        tempCanvas.background(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
         
         let singlePatternScale = SCALE;
-        if (SHOW_SINGLE_PATTERN) {
+        if (SHOW_BASE_PATTERN) {
             const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-            const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+            const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
             const baseWidth = (patternWidth + maxExtension) * SCALE;
             singlePatternScale = SCALE * (size.singleWidth / baseWidth);
         }
@@ -1811,15 +1889,15 @@ function exportSinglePattern(format) {
         const currentX = SINGLE_PATTERN_PADDING;
         const currentY = SINGLE_PATTERN_PADDING;
         
-        for (let brick of brickData) {
-            tempCanvas.fill(brick.color[0], brick.color[1], brick.color[2]);
+        for (let module of moduleData) {
+            tempCanvas.fill(module.color[0], module.color[1], module.color[2]);
             tempCanvas.noStroke();
             
-            const brickX = brick.x; // Unwrapped for jagged edges
-            const x = currentX + brickX * singlePatternScale;
-            const y = currentY + brick.y * singlePatternScale;
-            const w = BRICK_WIDTH * singlePatternScale;
-            const h = BRICK_HEIGHT * singlePatternScale;
+            const moduleX = module.x; // Unwrapped for jagged edges
+            const x = currentX + moduleX * singlePatternScale;
+            const y = currentY + module.y * singlePatternScale;
+            const w = MODULE_WIDTH * singlePatternScale;
+            const h = MODULE_HEIGHT * singlePatternScale;
             
             tempCanvas.rect(x, y, w, h);
         }
@@ -1827,48 +1905,48 @@ function exportSinglePattern(format) {
         // Save as JPG
         tempCanvas.save('single-pattern.jpg');
     } else if (format === 'svg') {
-        exportSinglePatternSVG();
+        exportBasePatternSVG();
     }
 }
 
-function exportTiledPattern(format) {
+function exportPatternArray(format) {
     if (format === 'jpg') {
         // Export the full tiled pattern (all tiles) at a fixed resolution
         // Calculate full pattern dimensions
-        const fullTiledWidth = (patternWidth + GROUT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - GROUT_THICKNESS * TILE_SCALE;
-        const fullTiledHeight = (patternHeight + GROUT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - GROUT_THICKNESS * TILE_SCALE;
+        const fullTiledWidth = (patternWidth + JOINT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - JOINT_THICKNESS * TILE_SCALE;
+        const fullTiledHeight = (patternHeight + JOINT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - JOINT_THICKNESS * TILE_SCALE;
         
         // Create a temporary canvas for the full tiled pattern
         const tempCanvas = createGraphics(fullTiledWidth, fullTiledHeight);
         
         // Draw grout background
-        tempCanvas.background(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+        tempCanvas.background(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
         
         // Draw all tiles at base TILE_SCALE
         for (let tileY = 0; tileY < TILES_VERTICAL; tileY++) {
             for (let tileX = 0; tileX < TILES_HORIZONTAL; tileX++) {
-                const tileOffsetX = tileX * (patternWidth + GROUT_THICKNESS) * TILE_SCALE;
-                const tileOffsetY = tileY * (patternHeight + GROUT_THICKNESS) * TILE_SCALE;
+                const tileOffsetX = tileX * (patternWidth + JOINT_THICKNESS) * TILE_SCALE;
+                const tileOffsetY = tileY * (patternHeight + JOINT_THICKNESS) * TILE_SCALE;
                 
                 // Draw all bricks for this tile (with wrapping)
-                for (let brick of brickData) {
-                    const brickX = brick.xWrapped;
-                    let x = tileOffsetX + brickX * TILE_SCALE;
-                    const y = tileOffsetY + brick.y * TILE_SCALE;
-                    const w = BRICK_WIDTH * TILE_SCALE;
-                    const h = BRICK_HEIGHT * TILE_SCALE;
+                for (let module of moduleData) {
+                    const moduleX = module.xWrapped;
+                    let x = tileOffsetX + moduleX * TILE_SCALE;
+                    const y = tileOffsetY + module.y * TILE_SCALE;
+                    const w = MODULE_WIDTH * TILE_SCALE;
+                    const h = MODULE_HEIGHT * TILE_SCALE;
                     
-                    tempCanvas.fill(brick.color[0], brick.color[1], brick.color[2]);
+                    tempCanvas.fill(module.color[0], module.color[1], module.color[2]);
                     tempCanvas.noStroke();
                     tempCanvas.rect(x, y, w, h);
                     
                     // Handle wrapping
-                    if (brickX < 0) {
-                        x = tileOffsetX + (brickX + patternWidth + GROUT_THICKNESS) * TILE_SCALE;
+                    if (moduleX < 0) {
+                        x = tileOffsetX + (moduleX + patternWidth + JOINT_THICKNESS) * TILE_SCALE;
                         tempCanvas.rect(x, y, w, h);
                     }
-                    if (brickX + BRICK_WIDTH > patternWidth + 0.01) {
-                        x = tileOffsetX + (brickX - patternWidth - GROUT_THICKNESS) * TILE_SCALE;
+                    if (moduleX + MODULE_WIDTH > patternWidth + 0.01) {
+                        x = tileOffsetX + (moduleX - patternWidth - JOINT_THICKNESS) * TILE_SCALE;
                         tempCanvas.rect(x, y, w, h);
                     }
                 }
@@ -1878,17 +1956,17 @@ function exportTiledPattern(format) {
         // Save as JPG
         tempCanvas.save('tiled-pattern.jpg');
     } else if (format === 'svg') {
-        exportTiledPatternSVG();
+        exportPatternArraySVG();
     }
 }
 
-function exportSinglePatternSVG() {
+function exportBasePatternSVG() {
     const size = calculateCanvasSize();
     const SINGLE_PATTERN_PADDING = 20;
     let singlePatternScale = SCALE;
-    if (SHOW_SINGLE_PATTERN) {
+    if (SHOW_BASE_PATTERN) {
         const COURSING_OFFSET = COURSING_OFFSET_PERCENTAGE / 100;
-        const maxExtension = COURSING_OFFSET > 0 ? (NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) + COURSING_OFFSET * BRICK_WIDTH) - patternWidth : 0;
+        const maxExtension = COURSING_OFFSET > 0 ? (NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) + COURSING_OFFSET * MODULE_WIDTH) - patternWidth : 0;
         const baseWidth = (patternWidth + maxExtension) * SCALE;
         singlePatternScale = SCALE * (size.singleWidth / baseWidth);
     }
@@ -1900,17 +1978,17 @@ function exportSinglePatternSVG() {
     
     let svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${exportWidth}" height="${exportHeight}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${exportWidth}" height="${exportHeight}" fill="rgb(${GROUT_COLOR[0]}, ${GROUT_COLOR[1]}, ${GROUT_COLOR[2]})"/>
+  <rect width="${exportWidth}" height="${exportHeight}" fill="rgb(${JOINT_COLOR[0]}, ${JOINT_COLOR[1]}, ${JOINT_COLOR[2]})"/>
 `;
     
-    for (let brick of brickData) {
-        const brickX = brick.x; // Unwrapped for jagged edges
-        const x = currentX + brickX * singlePatternScale;
-        const y = currentY + brick.y * singlePatternScale;
-        const w = BRICK_WIDTH * singlePatternScale;
-        const h = BRICK_HEIGHT * singlePatternScale;
+    for (let module of moduleData) {
+        const moduleX = module.x; // Unwrapped for jagged edges
+        const x = currentX + moduleX * singlePatternScale;
+        const y = currentY + module.y * singlePatternScale;
+        const w = MODULE_WIDTH * singlePatternScale;
+        const h = MODULE_HEIGHT * singlePatternScale;
         
-        svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${brick.color[0]}, ${brick.color[1]}, ${brick.color[2]})"/>\n`;
+        svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${module.color[0]}, ${module.color[1]}, ${module.color[2]})"/>\n`;
     }
     
     svg += `</svg>`;
@@ -1925,41 +2003,41 @@ function exportSinglePatternSVG() {
     URL.revokeObjectURL(url);
 }
 
-function exportTiledPatternSVG() {
+function exportPatternArraySVG() {
     // Export the full tiled pattern (all tiles) at base TILE_SCALE
     // Calculate full pattern dimensions
-    const fullTiledWidth = (patternWidth + GROUT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - GROUT_THICKNESS * TILE_SCALE;
-    const fullTiledHeight = (patternHeight + GROUT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - GROUT_THICKNESS * TILE_SCALE;
+    const fullTiledWidth = (patternWidth + JOINT_THICKNESS) * TILE_SCALE * TILES_HORIZONTAL - JOINT_THICKNESS * TILE_SCALE;
+    const fullTiledHeight = (patternHeight + JOINT_THICKNESS) * TILE_SCALE * TILES_VERTICAL - JOINT_THICKNESS * TILE_SCALE;
     
     let svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg width="${fullTiledWidth}" height="${fullTiledHeight}" xmlns="http://www.w3.org/2000/svg">
-  <rect width="${fullTiledWidth}" height="${fullTiledHeight}" fill="rgb(${GROUT_COLOR[0]}, ${GROUT_COLOR[1]}, ${GROUT_COLOR[2]})"/>
+  <rect width="${fullTiledWidth}" height="${fullTiledHeight}" fill="rgb(${JOINT_COLOR[0]}, ${JOINT_COLOR[1]}, ${JOINT_COLOR[2]})"/>
 `;
     
     // Draw all tiles at base TILE_SCALE
     for (let tileY = 0; tileY < TILES_VERTICAL; tileY++) {
         for (let tileX = 0; tileX < TILES_HORIZONTAL; tileX++) {
-            const tileOffsetX = tileX * (patternWidth + GROUT_THICKNESS) * TILE_SCALE;
-            const tileOffsetY = tileY * (patternHeight + GROUT_THICKNESS) * TILE_SCALE;
+            const tileOffsetX = tileX * (patternWidth + JOINT_THICKNESS) * TILE_SCALE;
+            const tileOffsetY = tileY * (patternHeight + JOINT_THICKNESS) * TILE_SCALE;
             
             // Draw all bricks for this tile (with wrapping)
-            for (let brick of brickData) {
-                const brickX = brick.xWrapped;
-                let x = tileOffsetX + brickX * TILE_SCALE;
-                const y = tileOffsetY + brick.y * TILE_SCALE;
-                const w = BRICK_WIDTH * TILE_SCALE;
-                const h = BRICK_HEIGHT * TILE_SCALE;
+            for (let module of moduleData) {
+                const moduleX = module.xWrapped;
+                let x = tileOffsetX + moduleX * TILE_SCALE;
+                const y = tileOffsetY + module.y * TILE_SCALE;
+                const w = MODULE_WIDTH * TILE_SCALE;
+                const h = MODULE_HEIGHT * TILE_SCALE;
                 
-                svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${brick.color[0]}, ${brick.color[1]}, ${brick.color[2]})"/>\n`;
+                svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${module.color[0]}, ${module.color[1]}, ${module.color[2]})"/>\n`;
                 
                 // Handle wrapping
-                if (brickX < 0) {
-                    x = tileOffsetX + (brickX + patternWidth + GROUT_THICKNESS) * TILE_SCALE;
-                    svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${brick.color[0]}, ${brick.color[1]}, ${brick.color[2]})"/>\n`;
+                if (moduleX < 0) {
+                    x = tileOffsetX + (moduleX + patternWidth + JOINT_THICKNESS) * TILE_SCALE;
+                    svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${module.color[0]}, ${module.color[1]}, ${module.color[2]})"/>\n`;
                 }
-                if (brickX + BRICK_WIDTH > patternWidth + 0.01) {
-                    x = tileOffsetX + (brickX - patternWidth - GROUT_THICKNESS) * TILE_SCALE;
-                    svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${brick.color[0]}, ${brick.color[1]}, ${brick.color[2]})"/>\n`;
+                if (moduleX + MODULE_WIDTH > patternWidth + 0.01) {
+                    x = tileOffsetX + (moduleX - patternWidth - JOINT_THICKNESS) * TILE_SCALE;
+                    svg += `  <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgb(${module.color[0]}, ${module.color[1]}, ${module.color[2]})"/>\n`;
                 }
             }
         }
@@ -1984,15 +2062,22 @@ function exportTiledPatternSVG() {
 function exportSettings() {
     const settings = {
         version: "1.0",
-        // Brick dimensions
-        brickWidth: BRICK_WIDTH,
-        brickHeight: BRICK_HEIGHT,
-        groutThickness: GROUT_THICKNESS,
-        groutColor: GROUT_COLOR,
+        // Module dimensions
+        moduleWidth: MODULE_WIDTH,
+        moduleHeight: MODULE_HEIGHT,
+        jointThickness: JOINT_THICKNESS,
+        jointColor: JOINT_COLOR,
+        // Backward compatibility
+        brickWidth: MODULE_WIDTH,
+        brickHeight: MODULE_HEIGHT,
+        groutThickness: JOINT_THICKNESS,
+        groutColor: JOINT_COLOR,
         
         // Pattern settings
         numCourses: NUM_COURSES,
-        numBricksAcross: NUM_BRICKS_ACROSS,
+        numModulesAcross: NUM_MODULES_ACROSS,
+        // Backward compatibility
+        numBricksAcross: NUM_MODULES_ACROSS,
         coursingOffsetPercentage: COURSING_OFFSET_PERCENTAGE,
         
         // Random seed
@@ -2000,28 +2085,28 @@ function exportSettings() {
         
         // Brick colors (all 9)
         brickColors: [
-            BRICK_COLOR_1, BRICK_COLOR_2, BRICK_COLOR_3, BRICK_COLOR_4, BRICK_COLOR_5,
-            BRICK_COLOR_6, BRICK_COLOR_7, BRICK_COLOR_8, BRICK_COLOR_9
+            MODULE_COLOR_1, MODULE_COLOR_2, MODULE_COLOR_3, MODULE_COLOR_4, MODULE_COLOR_5,
+            MODULE_COLOR_6, MODULE_COLOR_7, MODULE_COLOR_8, MODULE_COLOR_9
         ],
         
         // Brick percentages (all 9)
         brickPercentages: [
-            BRICK_PERCENTAGE_1, BRICK_PERCENTAGE_2, BRICK_PERCENTAGE_3, BRICK_PERCENTAGE_4,
-            BRICK_PERCENTAGE_5, BRICK_PERCENTAGE_6, BRICK_PERCENTAGE_7, BRICK_PERCENTAGE_8,
-            BRICK_PERCENTAGE_9
+            MODULE_PERCENTAGE_1, MODULE_PERCENTAGE_2, MODULE_PERCENTAGE_3, MODULE_PERCENTAGE_4,
+            MODULE_PERCENTAGE_5, MODULE_PERCENTAGE_6, MODULE_PERCENTAGE_7, MODULE_PERCENTAGE_8,
+            MODULE_PERCENTAGE_9
         ],
         
         // Active color indices
         activeColorIndices: activeColorIndices,
         
-        // Brick pattern data (positions and colors)
-        brickData: brickData
+        // Module pattern data (positions and colors)
+        moduleData: moduleData
     };
     
     // Log export info for debugging
     console.log('Exporting settings:', {
-        brickCount: brickData.length,
-        sampleBrick: brickData.length > 0 ? brickData[0] : null
+        brickCount: moduleData.length,
+        sampleBrick: moduleData.length > 0 ? moduleData[0] : null
     });
     
     // Convert to JSON string
@@ -2054,36 +2139,42 @@ function importSettings() {
                 const settings = JSON.parse(e.target.result);
                 
                 // Validate that it's a valid settings file
-                if (!settings.version || !settings.brickData) {
-                    alert('Invalid settings file. Please select a valid brick pattern settings file.');
+                if (!settings.version || !settings.moduleData) {
+                    alert('Invalid settings file. Please select a valid pattern settings file.');
                     return;
                 }
                 
-                // Restore brick dimensions
-                if (settings.brickWidth !== undefined) BRICK_WIDTH = settings.brickWidth;
-                if (settings.brickHeight !== undefined) BRICK_HEIGHT = settings.brickHeight;
-                if (settings.groutThickness !== undefined) GROUT_THICKNESS = settings.groutThickness;
-                if (settings.groutColor !== undefined) GROUT_COLOR = settings.groutColor;
+                // Restore module dimensions (with backward compatibility)
+                if (settings.moduleWidth !== undefined) MODULE_WIDTH = settings.moduleWidth;
+                else if (settings.brickWidth !== undefined) MODULE_WIDTH = settings.brickWidth;
+                if (settings.moduleHeight !== undefined) MODULE_HEIGHT = settings.moduleHeight;
+                else if (settings.brickHeight !== undefined) MODULE_HEIGHT = settings.brickHeight;
+                if (settings.jointThickness !== undefined) JOINT_THICKNESS = settings.jointThickness;
+                else if (settings.groutThickness !== undefined) JOINT_THICKNESS = settings.groutThickness;
+                if (settings.jointColor !== undefined) JOINT_COLOR = settings.jointColor;
+                else if (settings.groutColor !== undefined) JOINT_COLOR = settings.groutColor;
                 
-                // Restore pattern settings
+                // Restore pattern settings (with backward compatibility)
                 if (settings.numCourses !== undefined) NUM_COURSES = settings.numCourses;
-                if (settings.numBricksAcross !== undefined) NUM_BRICKS_ACROSS = settings.numBricksAcross;
+                if (settings.numModulesAcross !== undefined) NUM_MODULES_ACROSS = settings.numModulesAcross;
+                else if (settings.numBricksAcross !== undefined) NUM_MODULES_ACROSS = settings.numBricksAcross;
                 if (settings.coursingOffsetPercentage !== undefined) COURSING_OFFSET_PERCENTAGE = settings.coursingOffsetPercentage;
                 
-                // Note: We'll restore random seed AFTER restoring brickData
+                // Note: We'll restore random seed AFTER restoring moduleData
                 // This prevents any random operations from affecting the restored pattern
                 
-                // Restore brick colors
-                if (settings.brickColors && settings.brickColors.length === 9) {
-                    BRICK_COLOR_1 = settings.brickColors[0];
-                    BRICK_COLOR_2 = settings.brickColors[1];
-                    BRICK_COLOR_3 = settings.brickColors[2];
-                    BRICK_COLOR_4 = settings.brickColors[3];
-                    BRICK_COLOR_5 = settings.brickColors[4];
-                    BRICK_COLOR_6 = settings.brickColors[5];
-                    BRICK_COLOR_7 = settings.brickColors[6];
-                    BRICK_COLOR_8 = settings.brickColors[7];
-                    BRICK_COLOR_9 = settings.brickColors[8];
+                // Restore module colors (with backward compatibility)
+                const colorsToUse = settings.moduleColors || settings.brickColors;
+                if (colorsToUse && colorsToUse.length === 9) {
+                    MODULE_COLOR_1 = colorsToUse[0];
+                    MODULE_COLOR_2 = colorsToUse[1];
+                    MODULE_COLOR_3 = colorsToUse[2];
+                    MODULE_COLOR_4 = colorsToUse[3];
+                    MODULE_COLOR_5 = colorsToUse[4];
+                    MODULE_COLOR_6 = colorsToUse[5];
+                    MODULE_COLOR_7 = colorsToUse[6];
+                    MODULE_COLOR_8 = colorsToUse[7];
+                    MODULE_COLOR_9 = colorsToUse[8];
                 }
                 
                 // Restore active color indices
@@ -2091,62 +2182,63 @@ function importSettings() {
                     activeColorIndices = settings.activeColorIndices;
                 }
                 
-                // IMPORTANT: Restore brick pattern data FIRST (before percentages)
-                // This preserves exact brick positions and colors
-                if (settings.brickData && Array.isArray(settings.brickData) && settings.brickData.length > 0) {
-                    // Deep copy the brickData to preserve exact colors and positions
-                    brickData = settings.brickData.map(brick => {
+                // IMPORTANT: Restore module pattern data FIRST (before percentages)
+                // This preserves exact module positions and colors
+                if (settings.moduleData && Array.isArray(settings.moduleData) && settings.moduleData.length > 0) {
+                    // Deep copy the moduleData to preserve exact colors and positions
+                    moduleData = settings.moduleData.map(module => {
                         // Ensure we have all required fields and preserve exact values
                         return {
-                            x: typeof brick.x === 'number' ? brick.x : 0,
-                            xWrapped: typeof brick.xWrapped === 'number' ? brick.xWrapped : 0,
-                            y: typeof brick.y === 'number' ? brick.y : 0,
-                            color: Array.isArray(brick.color) && brick.color.length === 3 
-                                ? [brick.color[0], brick.color[1], brick.color[2]] // Preserve exact RGB color
+                            x: typeof module.x === 'number' ? module.x : 0,
+                            xWrapped: typeof module.xWrapped === 'number' ? module.xWrapped : 0,
+                            y: typeof module.y === 'number' ? module.y : 0,
+                            color: Array.isArray(module.color) && module.color.length === 3 
+                                ? [module.color[0], module.color[1], module.color[2]] // Preserve exact RGB color
                                 : [128, 128, 128], // Fallback to gray if invalid
-                            colorIndex: typeof brick.colorIndex === 'number' ? brick.colorIndex : 0
+                            colorIndex: typeof module.colorIndex === 'number' ? module.colorIndex : 0
                         };
                     });
                     
-                    console.log('Imported brickData:', brickData.length, 'bricks');
+                    console.log('Imported moduleData:', moduleData.length, 'modules');
                     
-                    // NOW calculate percentages FROM the restored brickData
+                    // NOW calculate percentages FROM the restored moduleData
                     // This ensures percentages match the actual pattern, not outdated saved values
-                    calculatePercentagesFromBrickData();
+                    calculatePercentagesFromModuleData();
                     
                     // Restore random seed (for reference, but won't affect the restored pattern)
                     if (settings.randomSeed !== undefined) RANDOM_SEED = settings.randomSeed;
                     
-                    // Note: We preserve the exact colors and positions from the saved brickData
-                    // This ensures that manually placed bricks keep their exact colors and positions
-                    // We do NOT regenerate the pattern - we use the exact brickData that was saved
+                    // Note: We preserve the exact colors and positions from the saved moduleData
+                    // This ensures that manually placed modules keep their exact colors and positions
+                    // We do NOT regenerate the pattern - we use the exact moduleData that was saved
                 } else {
-                    // If brickData is missing or invalid, restore percentages and regenerate pattern
-                    console.log('Regenerating pattern - brickData missing or invalid');
+                    // If moduleData is missing or invalid, restore percentages and regenerate pattern
+                    console.log('Regenerating pattern - moduleData missing or invalid');
                     
                     // Restore random seed before regenerating
                     if (settings.randomSeed !== undefined) RANDOM_SEED = settings.randomSeed;
                     
-                    // Restore brick percentages only if brickData is missing
-                    if (settings.brickPercentages && settings.brickPercentages.length === 9) {
-                        BRICK_PERCENTAGE_1 = settings.brickPercentages[0];
-                        BRICK_PERCENTAGE_2 = settings.brickPercentages[1];
-                        BRICK_PERCENTAGE_3 = settings.brickPercentages[2];
-                        BRICK_PERCENTAGE_4 = settings.brickPercentages[3];
-                        BRICK_PERCENTAGE_5 = settings.brickPercentages[4];
-                        BRICK_PERCENTAGE_6 = settings.brickPercentages[5];
-                        BRICK_PERCENTAGE_7 = settings.brickPercentages[6];
-                        BRICK_PERCENTAGE_8 = settings.brickPercentages[7];
-                        BRICK_PERCENTAGE_9 = settings.brickPercentages[8];
+                    // Restore module percentages only if moduleData is missing (with backward compatibility)
+                    const percentagesToUse = settings.modulePercentages || settings.brickPercentages;
+                    if (percentagesToUse && percentagesToUse.length === 9) {
+                        MODULE_PERCENTAGE_1 = percentagesToUse[0];
+                        MODULE_PERCENTAGE_2 = percentagesToUse[1];
+                        MODULE_PERCENTAGE_3 = percentagesToUse[2];
+                        MODULE_PERCENTAGE_4 = percentagesToUse[3];
+                        MODULE_PERCENTAGE_5 = percentagesToUse[4];
+                        MODULE_PERCENTAGE_6 = percentagesToUse[5];
+                        MODULE_PERCENTAGE_7 = percentagesToUse[6];
+                        MODULE_PERCENTAGE_8 = percentagesToUse[7];
+                        MODULE_PERCENTAGE_9 = percentagesToUse[8];
                     }
                     
                     randomSeed(RANDOM_SEED);
-                    generateBrickPattern();
+                    generateModulePattern();
                 }
                 
                 // Recalculate pattern dimensions
-                patternWidth = NUM_BRICKS_ACROSS * (BRICK_WIDTH + GROUT_THICKNESS) - GROUT_THICKNESS;
-                patternHeight = NUM_COURSES * (BRICK_HEIGHT + GROUT_THICKNESS) - GROUT_THICKNESS;
+                patternWidth = NUM_MODULES_ACROSS * (MODULE_WIDTH + JOINT_THICKNESS) - JOINT_THICKNESS;
+                patternHeight = NUM_COURSES * (MODULE_HEIGHT + JOINT_THICKNESS) - JOINT_THICKNESS;
                 
                 // Update all UI controls
                 updateUIFromSettings();
@@ -2178,31 +2270,33 @@ function updateUIFromSettings() {
     if (seedSlider) seedSlider.value = RANDOM_SEED;
     if (seedDisplay) seedDisplay.textContent = RANDOM_SEED;
     
-    // Update grout color picker
-    const groutColorInput = document.getElementById('grout-color-input');
-    if (groutColorInput) {
-        groutColorInput.value = rgbToHex(GROUT_COLOR[0], GROUT_COLOR[1], GROUT_COLOR[2]);
+    // Update joint color picker
+    const jointColorInput = document.getElementById('joint-color-input');
+    if (jointColorInput) {
+        jointColorInput.value = rgbToHex(JOINT_COLOR[0], JOINT_COLOR[1], JOINT_COLOR[2]);
     }
     
-    // Update brick dimensions
-    const brickWidthInput = document.getElementById('brick-width-input');
-    const brickHeightInput = document.getElementById('brick-height-input');
-    const groutThicknessInput = document.getElementById('grout-thickness-input');
-    if (brickWidthInput) brickWidthInput.value = BRICK_WIDTH;
-    if (brickHeightInput) brickHeightInput.value = BRICK_HEIGHT;
-    if (groutThicknessInput) groutThicknessInput.value = GROUT_THICKNESS;
+    // Update module dimensions
+    const moduleWidthInput = document.getElementById('module-width-input');
+    const moduleHeightInput = document.getElementById('module-height-input');
+    const jointThicknessInput = document.getElementById('joint-thickness-input');
+    if (moduleWidthInput) moduleWidthInput.value = MODULE_WIDTH;
+    if (moduleHeightInput) moduleHeightInput.value = MODULE_HEIGHT;
+    if (jointThicknessInput) jointThicknessInput.value = JOINT_THICKNESS;
     
     // Update pattern size
-    const bricksAcrossInput = document.getElementById('bricks-across-input');
+    const modulesAcrossInput = document.getElementById('modules-across-input');
     const coursesInput = document.getElementById('courses-input');
-    if (bricksAcrossInput) bricksAcrossInput.value = NUM_BRICKS_ACROSS;
+    if (modulesAcrossInput) modulesAcrossInput.value = NUM_MODULES_ACROSS;
     if (coursesInput) coursesInput.value = NUM_COURSES;
     
-    // Update offset slider
+    // Update offset slider and input
     const offsetSlider = document.getElementById('offset-slider');
-    const offsetDisplay = document.getElementById('offset-display');
+    const offsetInput = document.getElementById('offset-input');
     if (offsetSlider) offsetSlider.value = COURSING_OFFSET_PERCENTAGE;
-    if (offsetDisplay) offsetDisplay.textContent = COURSING_OFFSET_PERCENTAGE + '%';
+    if (offsetInput && document.activeElement !== offsetInput) {
+        offsetInput.value = COURSING_OFFSET_PERCENTAGE.toFixed(1);
+    }
     
     // Update color table
     updateColorTable();

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Brick Blender - Interactive Pattern Generator</title>
+    <title>Pattern Generator - Interactive Module Pattern Tool</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.js"></script>
     <style>
         /* Brand Colors */
@@ -12,6 +12,7 @@
             --brand-coral: #FF6B6B;     /* Coral/reddish-orange */
             --brand-yellow: #FFB84D;    /* Golden yellow/light orange */
             --brand-teal-dark: #3AB5AE;  /* Darker teal for hover states */
+            --joint-color: #bfc4c4;      /* Joint color - lightened 50% used for menu background */
         }
         
         * {
@@ -33,7 +34,8 @@
         #left-column {
             width: 300px;
             height: 100vh;
-            background-color: white;
+            background-color: #e2e2e2; /* Fallback for browsers without color-mix support */
+            background-color: color-mix(in srgb, var(--joint-color, #bfc4c4) 30%, white 70%);
             border-right: 1px solid #e0e0e0;
             padding: 20px;
             overflow-y: auto;
@@ -49,7 +51,7 @@
             display: flex;
             background-color: white;
         }
-        #single-pattern-container {
+        #base-pattern-container {
             width: 500px;
             height: 100vh;
             border-right: 1px solid #e0e0e0;
@@ -57,19 +59,19 @@
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            background-color: rgb(191, 196, 196); /* Grout color */
+            background-color: rgb(191, 196, 196); /* Joint color */
             position: relative;
             padding: 20px;
             box-sizing: border-box;
         }
-        #tiled-pattern-container {
+        #pattern-array-container {
             flex: 1;
             height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             overflow: hidden;
-            background-color: rgb(191, 196, 196); /* Grout color */
+            background-color: rgb(191, 196, 196); /* Joint color */
             position: relative;
             min-width: 0;
         }
@@ -290,126 +292,191 @@
             border-color: var(--brand-teal);
             box-shadow: 0 0 0 3px rgba(78, 205, 196, 0.1);
         }
+        #cncpt-logo {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 10px;
+            z-index: 10000;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+            display: block;
+        }
+        #cncpt-logo:hover {
+            transform: scale(1.1);
+        }
+        #cncpt-logo img {
+            width: 40px;
+            height: 40px;
+            display: block;
+        }
+        .control-section {
+            background-color: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        }
+        .control-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
     </style>
 </head>
 <body>
+    <a id="cncpt-logo" href="https://www.clarknexsen.com/cncpt/" target="_blank" rel="noopener noreferrer">
+        <img src="CNCPT_Cropped.png" alt="CNCPT Logo">
+    </a>
     <div id="main-container">
         <div id="left-column">
             <div id="controls">
                 <div class="help-text">
                     <strong>Interactive Controls:</strong><br>
-                    Mouse wheel over tiled pattern to zoom<br>
+                    Mouse wheel over pattern array to zoom<br>
                     Click and drag to pan<br>
-                    Click brick or press 1-9 to change color
+                    Click module or press 1-9 to change color
                 </div>
                 
-                <div class="control-group" style="margin-top: 15px;">
-                    <label for="random-seed-slider">Random Seed:</label>
-                    <input type="range" id="random-seed-slider" min="0" max="1000" value="123" oninput="updateRandomSeed(this.value)">
-                    <div class="value-display" id="random-seed-display">123</div>
-                </div>
-                
-                <div class="control-group" style="margin-top: 15px;">
-                    <label for="grout-color-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Grout Color:</label>
-                    <input type="color" id="grout-color-input" value="#bfc4c4" onchange="updateGroutColor(this.value)" style="width: 100%; height: 40px; border: 2px solid #e0e0e0; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
-                </div>
-                
-                <table id="color-table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Color</th>
-                            <th>%</th>
-                        </tr>
-                    </thead>
-                    <tbody id="color-table-body">
-                        <!-- Rows will be generated by JavaScript -->
-                    </tbody>
-                </table>
-                
-                <div class="control-group" style="margin-top: 20px;">
-                    <label style="font-size: 14px; font-weight: bold; margin-bottom: 10px; display: block;">Brick Dimensions</label>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="brick-width-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Brick Width (inches):</label>
-                        <input type="number" id="brick-width-input" min="0.1" max="20" step="0.001" value="7.625" onchange="updateBrickWidth(this.value)" onblur="updateBrickWidth(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
-                    </div>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="brick-height-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Brick Height (inches):</label>
-                        <input type="number" id="brick-height-input" min="0.1" max="20" step="0.001" value="3.625" onchange="updateBrickHeight(this.value)" onblur="updateBrickHeight(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
-                    </div>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="grout-thickness-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Grout Thickness (inches):</label>
-                        <input type="number" id="grout-thickness-input" min="0" max="5" step="0.001" value="0.375" onchange="updateGroutThickness(this.value)" onblur="updateGroutThickness(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
+                <!-- Random Section -->
+                <div class="control-section">
+                    <div class="control-section-title">Random</div>
+                    <div class="control-group">
+                        <label for="random-seed-slider">Random Seed:</label>
+                        <input type="range" id="random-seed-slider" min="0" max="1000" value="123" oninput="updateRandomSeed(this.value)">
+                        <div class="value-display" id="random-seed-display">123</div>
                     </div>
                 </div>
                 
-                <div class="control-group" style="margin-top: 20px;">
-                    <label style="font-size: 14px; font-weight: bold; margin-bottom: 10px; display: block;">Pattern Size</label>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="bricks-across-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Bricks Across:</label>
-                        <input type="number" id="bricks-across-input" min="1" max="50" value="6" onchange="updateBricksAcross(this.value)" onblur="updateBricksAcross(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
+                <!-- Color Section -->
+                <div class="control-section">
+                    <div class="control-section-title">Color</div>
+                    <div class="control-group">
+                        <label for="joint-color-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Joint Color:</label>
+                        <input type="color" id="joint-color-input" value="#bfc4c4" onchange="updateJointColor(this.value)" style="width: 100%; height: 40px; border: 2px solid #e0e0e0; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
                     </div>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="courses-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Courses (must be even):</label>
-                        <input type="number" id="courses-input" min="2" max="50" step="2" value="12" onchange="updateCourses(this.value)" onblur="updateCourses(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
-                    </div>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="offset-slider" style="font-size: 12px; display: block; margin-bottom: 4px;">Offset %:</label>
-                        <input type="range" id="offset-slider" min="0" max="100" value="50" oninput="updateOffsetPercentage(this.value)">
-                        <div class="value-display" id="offset-display" style="margin-top: 4px;">50%</div>
-                    </div>
+                    <table id="color-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Color</th>
+                                <th>%</th>
+                            </tr>
+                        </thead>
+                        <tbody id="color-table-body">
+                            <!-- Rows will be generated by JavaScript -->
+                        </tbody>
+                    </table>
                 </div>
                 
-                <div class="control-group" style="margin-top: 20px;">
-                    <label style="font-size: 14px; font-weight: bold; margin-bottom: 10px; display: block;">Repeating Pattern Tiles</label>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="tiles-horizontal-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Tiles Across (Width):</label>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <input type="number" id="tiles-horizontal-input" min="1" max="100" value="15" onchange="updateTilesHorizontal(this.value)" onblur="updateTilesHorizontal(this.value)" style="flex: 1; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
-                            <div style="font-size: 12px; color: #666; min-width: 100px;">
-                                <div style="font-weight: 600; margin-bottom: 2px;">Total width:</div>
-                                <div id="total-width-display" style="font-family: monospace;">-</div>
-                            </div>
+                <!-- Module Section -->
+                <div class="control-section">
+                    <div class="control-section-title">Module</div>
+                    <div class="control-group">
+                        <div style="margin-bottom: 10px;">
+                            <label for="module-width-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Module Width (inches):</label>
+                            <input type="number" id="module-width-input" min="0.1" step="0.001" value="7.625" onchange="updateModuleWidth(this.value)" onblur="updateModuleWidth(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
                         </div>
-                    </div>
-                    
-                    <div style="margin-bottom: 10px;">
-                        <label for="tiles-vertical-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Tiles Down (Height):</label>
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                            <input type="number" id="tiles-vertical-input" min="1" max="100" value="15" onchange="updateTilesVertical(this.value)" onblur="updateTilesVertical(this.value)" style="flex: 1; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
-                            <div style="font-size: 12px; color: #666; min-width: 100px;">
-                                <div style="font-weight: 600; margin-bottom: 2px;">Total height:</div>
-                                <div id="total-height-display" style="font-family: monospace;">-</div>
-                            </div>
+                        
+                        <div style="margin-bottom: 10px;">
+                            <label for="module-height-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Module Height (inches):</label>
+                            <input type="number" id="module-height-input" min="0.1" step="0.001" value="3.625" onchange="updateModuleHeight(this.value)" onblur="updateModuleHeight(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
+                        </div>
+                        
+                        <div style="margin-bottom: 10px;">
+                            <label for="joint-thickness-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Joint Thickness (inches):</label>
+                            <input type="number" id="joint-thickness-input" min="0" max="5" step="0.001" value="0.375" onchange="updateJointThickness(this.value)" onblur="updateJointThickness(this.value)" style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
                         </div>
                     </div>
                 </div>
                 
-                <div class="control-group" style="margin-top: 20px;">
-                    <button onclick="exportSettings()">Export Settings</button>
-                    <button onclick="importSettings()">Import Settings</button>
+                <!-- Pattern Section -->
+                <div class="control-section">
+                    <div class="control-section-title">Pattern</div>
+                    <div class="control-group">
+                        <div style="margin-bottom: 10px;">
+                            <label for="modules-across-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Modules Across:</label>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <input type="number" id="modules-across-input" min="1" max="50" value="6" onchange="updateModulesAcross(this.value)" onblur="updateModulesAcross(this.value)" style="flex: 1; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
+                                <div style="font-size: 12px; color: #666; min-width: 100px;">
+                                    <div style="font-weight: 600; margin-bottom: 2px;">Total width:</div>
+                                    <div id="modules-width-display" style="font-family: monospace;">-</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 10px;">
+                            <label for="courses-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Courses (must be even):</label>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <input type="number" id="courses-input" min="2" max="50" step="2" value="12" onchange="updateCourses(this.value)" onblur="updateCourses(this.value)" style="flex: 1; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
+                                <div style="font-size: 12px; color: #666; min-width: 100px;">
+                                    <div style="font-weight: 600; margin-bottom: 2px;">Total height:</div>
+                                    <div id="courses-height-display" style="font-family: monospace;">-</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 10px;">
+                            <label for="offset-slider" style="font-size: 12px; display: block; margin-bottom: 4px;">Offset %:</label>
+                            <input type="range" id="offset-slider" min="0" max="100" value="50" oninput="updateOffsetPercentageFromSlider(this.value)">
+                            <input type="number" id="offset-input" class="percentage-input" min="0" max="100" step="0.1" value="50" onchange="updateOffsetPercentageFromInput(this.value)" onblur="updateOffsetPercentageFromInput(this.value)" style="width: 100%; margin-top: 4px; padding: 6px; border: 2px solid #e0e0e0; border-radius: 8px; text-align: center; transition: all 0.2s ease;">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Pattern Array Section -->
+                <div class="control-section">
+                    <div class="control-section-title">Pattern Array</div>
+                    <div class="control-group">
+                        <div style="margin-bottom: 10px;">
+                            <label for="tiles-horizontal-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Tiles Across (Width):</label>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <input type="number" id="tiles-horizontal-input" min="1" max="100" value="15" onchange="updateTilesHorizontal(this.value)" onblur="updateTilesHorizontal(this.value)" style="flex: 1; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
+                                <div style="font-size: 12px; color: #666; min-width: 100px;">
+                                    <div style="font-weight: 600; margin-bottom: 2px;">Total width:</div>
+                                    <div id="total-width-display" style="font-family: monospace;">-</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 10px;">
+                            <label for="tiles-vertical-input" style="font-size: 12px; display: block; margin-bottom: 4px;">Tiles Down (Height):</label>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <input type="number" id="tiles-vertical-input" min="1" max="100" value="15" onchange="updateTilesVertical(this.value)" onblur="updateTilesVertical(this.value)" style="flex: 1; padding: 8px; border: 2px solid #e0e0e0; border-radius: 8px; transition: all 0.2s ease;">
+                                <div style="font-size: 12px; color: #666; min-width: 100px;">
+                                    <div style="font-weight: 600; margin-bottom: 2px;">Total height:</div>
+                                    <div id="total-height-display" style="font-family: monospace;">-</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Import/Export Section -->
+                <div class="control-section">
+                    <div class="control-section-title">Import/Export</div>
+                    <div class="control-group">
+                        <button onclick="exportSettings()">Export Settings</button>
+                        <button onclick="importSettings()">Import Settings</button>
+                    </div>
                 </div>
             </div>
         </div>
         <div id="patterns-container">
-            <div id="single-pattern-container">
+            <div id="base-pattern-container">
                 <div class="export-buttons">
-                    <button onclick="exportSinglePattern('jpg')">Export JPG</button>
-                    <button class="svg" onclick="exportSinglePattern('svg')">Export SVG</button>
+                    <button onclick="exportBasePattern('jpg')">Export JPG</button>
+                    <button class="svg" onclick="exportBasePattern('svg')">Export SVG</button>
                 </div>
             </div>
-            <div id="tiled-pattern-container">
+            <div id="pattern-array-container">
                 <div class="export-buttons">
-                    <button onclick="exportTiledPattern('jpg')">Export JPG</button>
-                    <button class="svg" onclick="exportTiledPattern('svg')">Export SVG</button>
-                    <button class="reset" onclick="resetTiledPatternView()">Reset View</button>
+                    <button onclick="exportPatternArray('jpg')">Export JPG</button>
+                    <button class="svg" onclick="exportPatternArray('svg')">Export SVG</button>
+                    <button class="reset" onclick="resetPatternArrayView()">Reset View</button>
                 </div>
             </div>
         </div>
